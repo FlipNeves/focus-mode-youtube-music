@@ -3,7 +3,8 @@ import ReactDOM from 'react-dom';
 import { sessionService } from '../../services/SessionService';
 import { watchDom } from '../../services/DomWatcher';
 import type { SessionSummary } from '../../types/sessions';
-import { A11Y, MESSAGES, SELECTORS } from '../../constants';
+import { SELECTORS } from '../../constants';
+import { useI18n } from '../../hooks/useI18n';
 import './sessions.css';
 
 const CONTAINER_ID = 'ytm-sessions-menu-container';
@@ -14,6 +15,7 @@ const CONTAINER_ID = 'ytm-sessions-menu-container';
  * caso a SPA destrua a nav bar.
  */
 const SessionsMenu: React.FC = () => {
+    const { t } = useI18n();
     const [target, setTarget] = useState<Element | null>(null);
     const [sessions, setSessions] = useState<SessionSummary[]>([]);
     const [open, setOpen] = useState(false);
@@ -126,8 +128,8 @@ const SessionsMenu: React.FC = () => {
         <button
             ref={buttonRef}
             className="browser-nav-btn sessions-menu-btn"
-            title={MESSAGES.SESSIONS_TITLE}
-            aria-label={A11Y.SESSIONS_MENU}
+            title={t('sessionsTitle')}
+            aria-label={t('sessionsMenuAria')}
             aria-haspopup="menu"
             aria-expanded={open}
             onClick={toggle}
@@ -153,10 +155,10 @@ const SessionsMenu: React.FC = () => {
                     ref={popoverRef}
                     className="sessions-popover"
                     role="menu"
-                    aria-label={A11Y.SESSIONS_MENU}
+                    aria-label={t('sessionsMenuAria')}
                     style={{ top: position.top, left: position.left }}
                 >
-                    <div className="sessions-popover-header">{MESSAGES.SESSIONS_TITLE}</div>
+                    <div className="sessions-popover-header">{t('sessionsTitle')}</div>
                     {sessions.map(session => (
                         <div
                             key={session.windowId}
@@ -166,7 +168,7 @@ const SessionsMenu: React.FC = () => {
                                 className="session-item-main"
                                 role="menuitem"
                                 title={session.title}
-                                aria-label={`${A11Y.SESSION_SWITCH}: ${session.title}`}
+                                aria-label={`${t('sessionSwitchAria')}: ${session.title}`}
                                 disabled={session.isSelf}
                                 onClick={() => activate(session)}
                             >
@@ -174,13 +176,13 @@ const SessionsMenu: React.FC = () => {
                                 <span className="session-item-title">{session.title}</span>
                                 {session.isSelf && (
                                     <span className="session-item-current">
-                                        {MESSAGES.SESSION_CURRENT}
+                                        {t('sessionCurrent')}
                                     </span>
                                 )}
                             </button>
                             <button
                                 className="session-item-close"
-                                aria-label={`${A11Y.SESSION_CLOSE}: ${session.title}`}
+                                aria-label={`${t('sessionCloseAria')}: ${session.title}`}
                                 onClick={() => close(session)}
                             >
                                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
@@ -192,13 +194,13 @@ const SessionsMenu: React.FC = () => {
                     <button
                         className="session-item-new"
                         role="menuitem"
-                        aria-label={A11Y.SESSION_CREATE}
+                        aria-label={t('sessionCreateAria')}
                         onClick={createNew}
                     >
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
                             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
                         </svg>
-                        {MESSAGES.SESSION_NEW}
+                        {t('sessionNew')}
                     </button>
                 </div>
             ),

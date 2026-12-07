@@ -7,6 +7,7 @@
 // Color extraction and theming
 export {
     extractColor,
+    toCssColor,
     applyThemeColor,
     setAlbumArtVariable,
     extractAndApplyTheme,

@@ -1,19 +1,28 @@
 import { useEffect, useRef } from 'react';
+import { watchDom } from '../services/DomWatcher';
+
+/**
+ * Singletons de módulo: createMediaElementSource vincula o <video> de forma
+ * permanente na página. Fechar o AudioContext no unmount (ex.: StrictMode ou
+ * fechar/reabrir o Modo Foco) silenciaria o player em definitivo.
+ */
+let sharedAudioCtx: AudioContext | null = null;
+let sharedAnalyser: AnalyserNode | null = null;
+let sharedSource: MediaElementAudioSourceNode | null = null;
+let sharedVideoEl: HTMLVideoElement | null = null;
+const sourcesByElement = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
+
+/** Bins com distribuição logarítmica para fftSize=64 (32 bins), dando movimento às barras agudas */
+const LOG_BINS_5 = [1, 3, 6, 11, 18];
 
 /**
  * useVisualizer - Barras de frequência do player
  *
- * O YTM substitui o elemento <video> ao longo do uso (anúncios, troca
- * música/vídeo, navegação SPA); o grafo de áudio é reconstruído quando isso
- * acontece. Como createMediaElementSource só pode ser chamado uma vez por
- * elemento, os source nodes são reaproveitados via WeakMap.
+ * Só captura o <video> via createMediaElementSource quando o AudioContext já
+ * está em 'running' (após gesto do usuário). Enquanto estiver 'suspended',
+ * mantém o fallback animado para nunca silenciar o áudio em autoOpen/atalho.
  */
 export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | null>, isEnabled: boolean) => {
-    const audioCtxRef = useRef<AudioContext | null>(null);
-    const analyserRef = useRef<AnalyserNode | null>(null);
-    const sourceRef = useRef<MediaElementAudioSourceNode | null>(null);
-    const sourceElRef = useRef<HTMLVideoElement | null>(null);
-    const sourcesByElementRef = useRef(new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>());
     const animationIdRef = useRef<number | null>(null);
     const barsRef = useRef<HTMLDivElement[]>([]);
     const lastValuesRef = useRef<number[]>([]);
@@ -32,36 +41,45 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
             }
         };
 
-        /**
-         * Garante o grafo de áudio ligado ao <video> atual,
-         * reconstruindo a conexão se o elemento tiver sido substituído
-         */
         const ensureAudioGraph = (): boolean => {
-            const video = document.querySelector('video');
+            const video = document.querySelector<HTMLVideoElement>('video');
             if (!video) return false;
-            if (video === sourceElRef.current && audioCtxRef.current) return true;
+            if (video === sharedVideoEl && sharedAudioCtx?.state === 'running' && sharedSource) return true;
 
             try {
-                if (!audioCtxRef.current) {
+                if (!sharedAudioCtx) {
                     const AudioContextCtor = window.AudioContext ||
                         (window as unknown as { webkitAudioContext: typeof window.AudioContext }).webkitAudioContext;
-                    audioCtxRef.current = new AudioContextCtor();
-                    analyserRef.current = audioCtxRef.current.createAnalyser();
-                    analyserRef.current.fftSize = 32;
-                    analyserRef.current.smoothingTimeConstant = 0.8;
-                    analyserRef.current.connect(audioCtxRef.current.destination);
+                    sharedAudioCtx = new AudioContextCtor();
+                    sharedAnalyser = sharedAudioCtx.createAnalyser();
+                    sharedAnalyser.fftSize = 64;
+                    sharedAnalyser.smoothingTimeConstant = 0.8;
+                    sharedAnalyser.connect(sharedAudioCtx.destination);
                 }
 
-                let source = sourcesByElementRef.current.get(video);
+                if (sharedAudioCtx.state !== 'running') {
+                    void sharedAudioCtx.resume().then(() => {
+                        if (sharedAudioCtx?.state === 'running') {
+                            ensureAudioGraph();
+                        }
+                    }).catch(() => undefined);
+                    return false;
+                }
+
+                let source = sourcesByElement.get(video);
                 if (!source) {
-                    source = audioCtxRef.current.createMediaElementSource(video);
-                    sourcesByElementRef.current.set(video, source);
+                    source = sharedAudioCtx.createMediaElementSource(video);
+                    sourcesByElement.set(video, source);
                 }
 
-                sourceRef.current?.disconnect();
-                source.connect(analyserRef.current!);
-                sourceRef.current = source;
-                sourceElRef.current = video;
+                if (sharedSource && sharedSource !== source) {
+                    sharedSource.disconnect();
+                }
+                if (sharedSource !== source) {
+                    source.connect(sharedAnalyser!);
+                    sharedSource = source;
+                }
+                sharedVideoEl = video;
                 return true;
             } catch {
                 return false;
@@ -69,7 +87,10 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
         };
 
         const hasLiveAnalyser = (): boolean =>
-            !!analyserRef.current && !!sourceElRef.current?.isConnected;
+            !!sharedAnalyser &&
+            sharedAudioCtx?.state === 'running' &&
+            !!sharedSource &&
+            !!sharedVideoEl?.isConnected;
 
         const draw = (timestamp: number) => {
             animationIdRef.current = requestAnimationFrame(draw);
@@ -84,7 +105,7 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
             const barCount = bars.length;
 
             if (hasLiveAnalyser()) {
-                const analyser = analyserRef.current!;
+                const analyser = sharedAnalyser!;
                 if (!dataArrayRef.current || dataArrayRef.current.length !== analyser.frequencyBinCount) {
                     dataArrayRef.current = new Uint8Array(analyser.frequencyBinCount);
                 }
@@ -92,7 +113,9 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
                 analyser.getByteFrequencyData(dataArray);
 
                 for (let i = 0; i < barCount; i++) {
-                    const dataIndex = Math.floor(dataArray.length / barCount * i);
+                    const dataIndex = barCount === LOG_BINS_5.length
+                        ? LOG_BINS_5[i]
+                        : Math.min(dataArray.length - 1, Math.floor((dataArray.length / barCount) * i));
                     const val = dataArray[dataIndex] || 0;
                     const newScale = Math.max(0.05, (val / 255) * 1.5);
                     const oldScale = lastValuesRef.current[i] || 0.1;
@@ -103,7 +126,7 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
                     }
                 }
             } else {
-                // Fallback animado enquanto o grafo de áudio não está disponível
+                // Fallback animado enquanto o AudioContext não está running
                 bars.forEach((bar, i) => {
                     const newScale = 0.2 + Math.random() * 0.8;
                     const oldScale = lastValuesRef.current[i] || 0.1;
@@ -118,24 +141,30 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
 
         if (isEnabled) {
             updateBarsCache();
-            ensureAudioGraph();
-            if (audioCtxRef.current?.state === 'suspended') {
-                audioCtxRef.current.resume();
-            }
             if (animationIdRef.current === null) {
                 animationIdRef.current = requestAnimationFrame(draw);
             }
 
-            // Reconecta o grafo se o YTM substituir o <video> durante a sessão
-            const graphInterval = setInterval(() => {
-                ensureAudioGraph();
-                if (audioCtxRef.current?.state === 'suspended') {
-                    audioCtxRef.current.resume();
+            const handleGesture = () => {
+                if (ensureAudioGraph() && hasLiveAnalyser()) {
+                    document.removeEventListener('pointerdown', handleGesture, true);
+                    document.removeEventListener('keydown', handleGesture, true);
                 }
-            }, 2000);
+            };
+
+            const stopWatching = watchDom(() => {
+                ensureAudioGraph();
+            });
+
+            if (!hasLiveAnalyser()) {
+                document.addEventListener('pointerdown', handleGesture, { capture: true, passive: true });
+                document.addEventListener('keydown', handleGesture, { capture: true, passive: true });
+            }
 
             return () => {
-                clearInterval(graphInterval);
+                stopWatching();
+                document.removeEventListener('pointerdown', handleGesture, true);
+                document.removeEventListener('keydown', handleGesture, true);
                 if (animationIdRef.current) {
                     cancelAnimationFrame(animationIdRef.current);
                     animationIdRef.current = null;
@@ -157,12 +186,4 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
             });
         }
     }, [isEnabled, visualizerRef]);
-
-    useEffect(() => {
-        return () => {
-            if (audioCtxRef.current) {
-                audioCtxRef.current.close();
-            }
-        };
-    }, []);
 };

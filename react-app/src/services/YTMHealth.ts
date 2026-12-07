@@ -7,6 +7,7 @@
  */
 
 import { CRITICAL_SELECTORS, SELECTORS, type SelectorName } from '../constants';
+import { t } from '../i18n';
 
 const reported = new Set<SelectorName>();
 
@@ -22,9 +23,6 @@ export const checkPlayerSelectors = (): void => {
     for (const name of findMissingSelectors(document)) {
         if (reported.has(name)) continue;
         reported.add(name);
-        console.warn(
-            `[Focus Mode for YouTube Music] O YouTube Music mudou: "${SELECTORS[name]}" (${name}) não foi encontrado. ` +
-            'Recursos que dependem dele podem não funcionar.'
-        );
+        console.warn(t('ytmChangedWarning', { selector: SELECTORS[name], name }));
     }
 };

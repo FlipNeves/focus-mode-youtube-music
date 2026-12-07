@@ -6,6 +6,8 @@
  * valores padrão em vez de quebrar a interface.
  */
 
+import { setActiveLocale, type LanguagePreference } from '../i18n';
+
 export interface Preferences {
     /** Abre o modo foco sozinho quando a música começa */
     autoOpenFocus: boolean;
@@ -18,6 +20,8 @@ export interface Preferences {
     /** Lembrados entre aberturas do modo foco */
     showLyrics: boolean;
     showVideo: boolean;
+    /** Idioma da interface ('auto' detecta do navegador) */
+    language: LanguagePreference;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -27,19 +31,35 @@ export const DEFAULT_PREFERENCES: Preferences = {
     reopenOnStartup: false,
     showLyrics: false,
     showVideo: false,
+    language: 'auto',
 };
 
 export const PREFERENCES_KEY = 'fmpPreferences';
+
+const isValidLanguage = (value: unknown): value is LanguagePreference =>
+    value === 'auto' || value === 'en' || value === 'pt-BR';
 
 /** Completa o que veio do storage com os padrões, descartando valores inválidos */
 export const mergePreferences = (stored: unknown): Preferences => {
     const result = { ...DEFAULT_PREFERENCES };
     if (stored && typeof stored === 'object') {
-        for (const key of Object.keys(DEFAULT_PREFERENCES) as (keyof Preferences)[]) {
-            const value = (stored as Record<string, unknown>)[key];
+        const record = stored as Record<string, unknown>;
+        const booleanKeys: (keyof Omit<Preferences, 'language'>)[] = [
+            'autoOpenFocus',
+            'collapseSidebar',
+            'tintYouTubeMusic',
+            'reopenOnStartup',
+            'showLyrics',
+            'showVideo',
+        ];
+        for (const key of booleanKeys) {
+            const value = record[key];
             if (typeof value === 'boolean') {
                 result[key] = value;
             }
+        }
+        if (isValidLanguage(record.language)) {
+            result.language = record.language;
         }
     }
     return result;
@@ -77,34 +97,43 @@ let preloaded: Preferences = { ...DEFAULT_PREFERENCES };
 /** Carrega antes do primeiro render, para os estados iniciais já virem certos */
 export const preloadPreferences = async (): Promise<Preferences> => {
     preloaded = await loadPreferences();
+    setActiveLocale(preloaded.language);
     return preloaded;
 };
 
 /** Valores carregados por preloadPreferences (padrões, se ainda não carregou) */
 export const getPreloadedPreferences = (): Preferences => preloaded;
 
-export const savePreferences = async (patch: Partial<Preferences>): Promise<void> => {
-    const area = getArea();
-    if (!area) return;
+let saveQueue: Promise<void> = Promise.resolve();
 
-    const current = await loadPreferences();
-    await new Promise<void>(resolve => {
-        try {
-            area.set({ [PREFERENCES_KEY]: { ...current, ...patch } }, () => {
-                void chrome.runtime.lastError;
+export const savePreferences = (patch: Partial<Preferences>): Promise<void> => {
+    const run = saveQueue.then(async () => {
+        const area = getArea();
+        if (!area) return;
+
+        const current = await loadPreferences();
+        await new Promise<void>(resolve => {
+            try {
+                area.set({ [PREFERENCES_KEY]: { ...current, ...patch } }, () => {
+                    void chrome.runtime.lastError;
+                    resolve();
+                });
+            } catch {
                 resolve();
-            });
-        } catch {
-            resolve();
-        }
+            }
+        });
     });
+    saveQueue = run.catch(() => undefined);
+    return run;
 };
 
 /** Avisa quando as preferências mudam (em qualquer aba ou na página de opções) */
 export const onPreferencesChange = (listener: (preferences: Preferences) => void): (() => void) => {
     const handler = (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => {
         if (areaName === 'local' && changes[PREFERENCES_KEY]) {
-            listener(mergePreferences(changes[PREFERENCES_KEY].newValue));
+            const merged = mergePreferences(changes[PREFERENCES_KEY].newValue);
+            setActiveLocale(merged.language);
+            listener(merged);
         }
     };
 

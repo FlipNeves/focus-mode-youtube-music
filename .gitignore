@@ -11,8 +11,7 @@ node_modules
 dist
 dist-firefox
 dist-ssr
-dist.zip
-dist-firefox.zip
+*.zip
 coverage
 *.local
 

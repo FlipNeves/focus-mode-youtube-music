@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import type { SongInfo } from '../../types';
+import { useI18n } from '../../hooks/useI18n';
 import Controls from './Controls';
 import Player from './Player';
 import Visualizer from './Visualizer';
@@ -48,24 +49,26 @@ const FocusPlayer = ({
     showVideo,
     onToggleVideo,
 }: FocusPlayerProps) => {
+    const { t } = useI18n();
+
     return (
         <div className="focus-player">
             <Visualizer ref={visualizerRef} />
             {canToggleVideo && (
-                <div className="focus-av-toggle" role="group" aria-label="Alternar entre música e vídeo">
+                <div className="focus-av-toggle" role="group" aria-label={t('avToggleAria')}>
                     <button
                         className={`focus-av-btn ${!showVideo ? 'active' : ''}`}
                         aria-pressed={!showVideo}
                         onClick={() => showVideo && onToggleVideo()}
                     >
-                        Música
+                        {t('musicMode')}
                     </button>
                     <button
                         className={`focus-av-btn ${showVideo ? 'active' : ''}`}
                         aria-pressed={showVideo}
                         onClick={() => !showVideo && onToggleVideo()}
                     >
-                        Vídeo
+                        {t('videoMode')}
                     </button>
                 </div>
             )}

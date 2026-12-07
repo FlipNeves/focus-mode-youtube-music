@@ -25,6 +25,7 @@ export interface MockTab {
     url: string;
     active: boolean;
     title?: string;
+    discarded?: boolean;
 }
 
 export interface MockWindow {
@@ -137,6 +138,11 @@ export const createChromeMock = (initialLocal: Record<string, unknown> = {}) => 
                 ));
             },
             sendMessage: (tabId: number, message: unknown, callback?: Listener) => {
+                const tab = allTabs().find((t) => t.id === tabId);
+                if (tab?.discarded) {
+                    fail(callback, 'Could not establish connection. Receiving end does not exist.');
+                    return;
+                }
                 sentMessages.push({ tabId, message });
                 callback?.({ ok: true });
             },

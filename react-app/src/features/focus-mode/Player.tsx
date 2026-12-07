@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { getCurrentTrackUrl } from '../../services';
-import { MESSAGES, TIMING } from '../../constants';
+import { TIMING } from '../../constants';
+import { useI18n } from '../../hooks/useI18n';
 
 interface PlayerProps {
     albumArt: string;
@@ -24,11 +25,21 @@ const Player: React.FC<PlayerProps> = ({
     progress, duration,
     isLiked, isPlaying, onLike, onSeek, onPlayPause, onArtistClick
 }) => {
+    const { t } = useI18n();
+    const displayTitle = title || t('defaultTitle');
+    const displayArtist = artist || t('defaultArtist');
 
     const progressRef = useRef<HTMLDivElement>(null);
+    const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [hovered, setHovered] = useState(false);
     const [thumbX, setThumbX] = useState(0);
     const [shareToast, setShareToast] = useState<string | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+        };
+    }, []);
 
     const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
         if (!onSeek || !duration) return;
@@ -47,22 +58,26 @@ const Player: React.FC<PlayerProps> = ({
 
     const showShareToast = (message: string) => {
         setShareToast(message);
-        setTimeout(() => setShareToast(null), TIMING.TOAST_DURATION);
+        if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+        toastTimeoutRef.current = setTimeout(() => {
+            toastTimeoutRef.current = null;
+            setShareToast(null);
+        }, TIMING.TOAST_DURATION);
     };
 
     const handleShare = async () => {
         // Sem o id da faixa não há link certo: avisa em vez de copiar a URL da página
         const url = await getCurrentTrackUrl();
         if (!url) {
-            showShareToast(MESSAGES.LINK_UNAVAILABLE);
+            showShareToast(t('linkUnavailable'));
             return;
         }
 
         try {
             await navigator.clipboard.writeText(url);
-            showShareToast(MESSAGES.LINK_COPIED);
+            showShareToast(t('linkCopied'));
         } catch {
-            showShareToast(MESSAGES.COPY_FAILED);
+            showShareToast(t('copyFailed'));
         }
     };
 
@@ -71,13 +86,17 @@ const Player: React.FC<PlayerProps> = ({
             <div
                 className="focus-album-container"
                 onClick={onPlayPause}
-                title={isPlaying ? 'Pausar' : 'Reproduzir'}
+                title={isPlaying ? t('pause') : t('play')}
                 role="button"
-                aria-label={isPlaying ? 'Pausar música' : 'Reproduzir música'}
+                aria-label={isPlaying ? t('pauseMusic') : t('playMusic')}
                 tabIndex={0}
                 onKeyDown={(e) => e.key === 'Enter' && onPlayPause?.()}
             >
-                <img src={albumArt} className="focus-album-art" crossOrigin="anonymous" alt={`Capa do álbum: ${title}`} />
+                {albumArt ? (
+                    <img src={albumArt} className="focus-album-art" crossOrigin="anonymous" alt={t('albumArtAlt', { title: displayTitle })} />
+                ) : (
+                    <div className="focus-album-placeholder" aria-hidden="true" />
+                )}
                 <div className="focus-album-overlay" aria-hidden="true">
                     {isPlaying ? (
                         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -92,23 +111,23 @@ const Player: React.FC<PlayerProps> = ({
             </div>
 
             <div className="focus-song-info">
-                <button className="focus-action-btn" onClick={handleShare} title="Compartilhar" aria-label="Compartilhar link da música">
+                <button className="focus-action-btn" onClick={handleShare} title={t('share')} aria-label={t('shareAria')}>
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M15 5l-1.41 1.41L15.17 8H9c-2.76 0-5 2.24-5 5v4h2v-4c0-1.65 1.35-3 3-3h6.17l-1.58 1.59L15 13l4-4-4-4z" fill="currentColor" />
                     </svg>
                 </button>
 
                 <div className="focus-info">
-                    <h1 className="focus-title">{title}</h1>
+                    <h1 className="focus-title">{displayTitle}</h1>
                     <h2
                         className={`focus-artist ${onArtistClick ? 'clickable' : ''}`}
-                        title={onArtistClick ? 'Ir para a página do artista' : undefined}
+                        title={onArtistClick ? t('goToArtist') : undefined}
                         role={onArtistClick ? 'link' : undefined}
                         tabIndex={onArtistClick ? 0 : undefined}
                         onClick={onArtistClick}
                         onKeyDown={(e) => e.key === 'Enter' && onArtistClick?.()}
                     >
-                        {artist}
+                        {displayArtist}
                     </h2>
                 </div>
 
@@ -116,8 +135,8 @@ const Player: React.FC<PlayerProps> = ({
                     <button
                         className={`focus-action-btn ${isLiked ? 'active' : ''}`}
                         onClick={onLike}
-                        title={isLiked ? "Remover curtida" : "Curtir"}
-                        aria-label={isLiked ? "Remover curtida da música" : "Curtir música"}
+                        title={isLiked ? t('unlike') : t('like')}
+                        aria-label={isLiked ? t('unlikeAria') : t('likeAria')}
                         aria-pressed={isLiked}
                     >
                         {isLiked ? (
@@ -148,11 +167,11 @@ const Player: React.FC<PlayerProps> = ({
                     onMouseLeave={() => setHovered(false)}
                     onMouseMove={handleMouseMove}
                     role="slider"
-                    aria-label="Progresso da música"
+                    aria-label={t('progressAria')}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(progress)}
-                    aria-valuetext={`${currentTime} de ${totalTime}`}
+                    aria-valuetext={t('progressValueText', { current: currentTime, total: totalTime })}
                     tabIndex={0}
                 >
                     <div

@@ -99,6 +99,13 @@
     transition: transform 0.3s var(--ease-out-expo);
 }
 
+.focus-album-placeholder {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--ytm-focus-radius-sm);
+    background: var(--ytm-focus-surface);
+}
+
 .focus-album-container:hover .focus-album-art {
     transform: scale(1.02);
 }

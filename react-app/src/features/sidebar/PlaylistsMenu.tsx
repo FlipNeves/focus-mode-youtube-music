@@ -6,6 +6,7 @@ import { getSidebarPlaylists, openSidebarPlaylist, type SidebarPlaylist } from '
 import { watchDom } from '../../services/DomWatcher';
 import { useAutoCollapseSidebar } from '../../hooks/useAutoCollapseSidebar';
 import { usePreferences } from '../../hooks/usePreferences';
+import { useI18n } from '../../hooks/useI18n';
 
 /**
  * PlaylistsMenu - Acesso minimalista às playlists com o menu lateral recolhido
@@ -20,8 +21,10 @@ const PlaylistsMenu: React.FC = () => {
     const [playlists, setPlaylists] = useState<SidebarPlaylist[]>([]);
     const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
+    const dropdownRef = useRef<HTMLDivElement>(null);
     const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const { preferences } = usePreferences();
+    const { t } = useI18n();
 
     useAutoCollapseSidebar(preferences.collapseSidebar);
 
@@ -76,6 +79,27 @@ const PlaylistsMenu: React.FC = () => {
         };
     }, []);
 
+    useEffect(() => {
+        if (!isOpen) return;
+
+        const handlePointerDown = (event: MouseEvent) => {
+            const node = event.target as Node;
+            if (!dropdownRef.current?.contains(node) && !buttonRef.current?.contains(node)) {
+                setIsOpen(false);
+            }
+        };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setIsOpen(false);
+        };
+
+        document.addEventListener('mousedown', handlePointerDown, true);
+        document.addEventListener('keydown', handleKeyDown, true);
+        return () => {
+            document.removeEventListener('mousedown', handlePointerDown, true);
+            document.removeEventListener('keydown', handleKeyDown, true);
+        };
+    }, [isOpen]);
+
     const open = () => {
         if (closeTimeoutRef.current) {
             clearTimeout(closeTimeoutRef.current);
@@ -105,6 +129,13 @@ const PlaylistsMenu: React.FC = () => {
 
     const goToLibrary = () => {
         setIsOpen(false);
+        const libraryLink = document.querySelector<HTMLElement>(
+            'ytmusic-guide-entry-renderer a[href="/library"], ytmusic-guide-entry-renderer a[href*="library"], #mini-guide-renderer a[href*="library"]'
+        );
+        if (libraryLink) {
+            libraryLink.click();
+            return;
+        }
         window.location.href = 'https://music.youtube.com/library/playlists';
     };
 
@@ -112,7 +143,7 @@ const PlaylistsMenu: React.FC = () => {
         return null;
     }
 
-    return ReactDOM.createPortal(
+    const trigger = ReactDOM.createPortal(
         <div
             className="playlists-menu"
             onMouseEnter={open}
@@ -121,8 +152,8 @@ const PlaylistsMenu: React.FC = () => {
             <button
                 ref={buttonRef}
                 className="playlists-menu-btn"
-                title="Playlists"
-                aria-label="Mostrar playlists"
+                title={t('playlists')}
+                aria-label={t('showPlaylistsAria')}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
                 onClick={() => (isOpen ? setIsOpen(false) : open())}
@@ -130,18 +161,24 @@ const PlaylistsMenu: React.FC = () => {
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
                     <path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zm14-8v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V10h3V8h-5z" />
                 </svg>
-                <span className="playlists-menu-label">Playlists</span>
+                <span className="playlists-menu-label">{t('playlists')}</span>
             </button>
+        </div>,
+        target
+    );
 
-            {isOpen && position && (
+    const dropdown = isOpen && position
+        ? ReactDOM.createPortal(
+            (
                 <div
+                    ref={dropdownRef}
                     className="playlists-dropdown"
                     role="menu"
                     style={{ top: position.top, left: position.left }}
                     onMouseEnter={open}
                     onMouseLeave={scheduleClose}
                 >
-                    <div className="playlists-dropdown-header">Playlists</div>
+                    <div className="playlists-dropdown-header">{t('playlists')}</div>
 
                     {playlists.length > 0 ? (
                         <div className="playlists-dropdown-list">
@@ -160,16 +197,23 @@ const PlaylistsMenu: React.FC = () => {
                             ))}
                         </div>
                     ) : (
-                        <p className="playlists-empty">Nenhuma playlist encontrada</p>
+                        <p className="playlists-empty">{t('noPlaylistsFound')}</p>
                     )}
 
                     <button className="playlists-library-link" role="menuitem" onClick={goToLibrary}>
-                        Ver biblioteca completa
+                        {t('viewFullLibrary')}
                     </button>
                 </div>
-            )}
-        </div>,
-        target
+            ),
+            document.body
+        )
+        : null;
+
+    return (
+        <>
+            {trigger}
+            {dropdown}
+        </>
     );
 };
 

@@ -1,103 +1,10 @@
 /**
  * Application Constants
- * 
- * Centralized string literals for internationalization readiness
- * and consistent messaging across the application.
- * 
+ *
+ * Centralized selectors and timing/cache constants.
+ *
  * @module constants
  */
-
-/**
- * User-facing messages
- */
-export const MESSAGES = {
-    // Lyrics
-    LYRICS_LOADING: 'Buscando letra...',
-    LYRICS_NOT_FOUND: 'Letra não encontrada',
-    LYRICS_FAILED: 'Não foi possível carregar a letra. Feche e abra o painel para tentar de novo.',
-    LYRICS_HEADER: 'Letra',
-    SYNC_ON: 'Sync On',
-    SYNC_OFF: 'Sync Off',
-
-    // Player
-    LINK_COPIED: 'Link copiado!',
-    COPY_FAILED: 'Falha ao copiar link',
-    LINK_UNAVAILABLE: 'Não foi possível identificar a música',
-    FOCUS_MODE: 'Modo Foco',
-
-    // Song defaults
-    DEFAULT_TITLE: 'Música',
-    DEFAULT_ARTIST: 'Artista',
-    UNKNOWN_TITLE: 'Título desconhecido',
-    UNKNOWN_ARTIST: 'Artista desconhecido',
-
-    // Controls
-    PLAY: 'Reproduzir',
-    PAUSE: 'Pausar',
-    NEXT: 'Próxima',
-    PREVIOUS: 'Anterior',
-    LIKE: 'Curtir',
-    UNLIKE: 'Remover curtida',
-    SHARE: 'Compartilhar',
-    CLOSE: 'Fechar',
-
-    // Up Next
-    UP_NEXT: 'A seguir',
-
-    // Sessions
-    SESSION_PROMPT_TITLE: 'Você já tem uma sessão em andamento',
-    SESSION_PROMPT_QUESTION: 'O que deseja fazer com o novo link?',
-    SESSION_NOW_PLAYING: 'está tocando agora.',
-    SESSION_PLAY_NEXT: 'Tocar a seguir nesta sessão',
-    SESSION_OPEN_NEW: 'Abrir em nova sessão',
-    SESSION_REPLACE: 'Substituir sessão atual',
-    SESSION_CANCEL: 'Cancelar',
-    QUEUE_FAILED: 'Não foi possível colocar na fila — abra o link em uma sessão',
-    SESSIONS_TITLE: 'Sessões',
-    SESSION_NEW: 'Nova sessão',
-    SESSION_CURRENT: 'atual',
-
-    // PIX Donation
-    PIX_TITLE: 'Me pague um café ☕',
-    PIX_DESCRIPTION: 'Escaneie o QR Code ou copie o código PIX',
-    PIX_COPY: 'Copiar',
-    PIX_COPIED: '✓ Copiado!',
-    PIX_THANKS: 'Obrigado pelo apoio! 🎵',
-    PIX_CODE_LABEL: 'Código PIX Copia e Cola',
-} as const;
-
-/**
- * Accessibility labels (aria-label)
- */
-export const A11Y = {
-    // Controls
-    PLAY_MUSIC: 'Reproduzir música',
-    PAUSE_MUSIC: 'Pausar música',
-    NEXT_MUSIC: 'Próxima música',
-    PREV_MUSIC: 'Música anterior',
-    SHOW_LYRICS: 'Mostrar letra da música',
-    HIDE_LYRICS: 'Ocultar letra da música',
-
-    // Player
-    SHARE_LINK: 'Compartilhar link da música',
-    LIKE_MUSIC: 'Curtir música',
-    UNLIKE_MUSIC: 'Remover curtida da música',
-    PROGRESS: 'Progresso da música',
-
-    // Focus Mode
-    CLOSE_FOCUS: 'Fechar modo foco',
-
-    // Sessions
-    SESSIONS_MENU: 'Sessões abertas',
-    SESSION_SWITCH: 'Ir para a sessão',
-    SESSION_CLOSE: 'Encerrar sessão',
-    SESSION_CREATE: 'Abrir nova sessão',
-
-    // PIX
-    OPEN_PIX: 'Abrir modal de doação PIX',
-    CLOSE_PIX: 'Fechar modal de doação',
-    COPY_PIX: 'Copiar código PIX',
-} as const;
 
 /**
  * Seletores do YouTube Music — fonte única do content script.

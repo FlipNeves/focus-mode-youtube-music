@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { sessionService } from '../../services/SessionService';
 import type { SessionDecision, SessionPromptRequest } from '../../types/sessions';
-import { MESSAGES } from '../../constants';
+import { useI18n } from '../../hooks/useI18n';
 import './sessions.css';
 
 const NOTICE_DURATION_MS = 4000;
@@ -12,6 +12,7 @@ const NOTICE_DURATION_MS = 4000;
  * atual ou ignorar o link. Também mostra avisos curtos (ex.: falha na fila).
  */
 const SessionPrompt: React.FC = () => {
+    const { t } = useI18n();
     const [request, setRequest] = useState<SessionPromptRequest | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -84,13 +85,13 @@ const SessionPrompt: React.FC = () => {
                 onClick={event => event.stopPropagation()}
             >
                 <h2 id="session-prompt-title" className="session-prompt-title">
-                    {MESSAGES.SESSION_PROMPT_TITLE}
+                    {t('sessionPromptTitle')}
                 </h2>
                 <p id="session-prompt-desc" className="session-prompt-desc">
                     <strong>{request.songTitle}</strong>
-                    {' — '}{request.artist}{' '}{MESSAGES.SESSION_NOW_PLAYING}
+                    {' — '}{request.artist}{' '}{t('sessionNowPlaying')}
                     <br />
-                    {MESSAGES.SESSION_PROMPT_QUESTION}
+                    {t('sessionPromptQuestion')}
                 </p>
                 <div className="session-prompt-actions">
                     {request.canQueue && (
@@ -99,7 +100,7 @@ const SessionPrompt: React.FC = () => {
                             className="session-btn session-btn-primary"
                             onClick={() => decide('queue')}
                         >
-                            {MESSAGES.SESSION_PLAY_NEXT}
+                            {t('sessionPlayNext')}
                         </button>
                     )}
                     <button
@@ -107,19 +108,19 @@ const SessionPrompt: React.FC = () => {
                         className={`session-btn ${request.canQueue ? '' : 'session-btn-primary'}`}
                         onClick={() => decide('new')}
                     >
-                        {MESSAGES.SESSION_OPEN_NEW}
+                        {t('sessionOpenNew')}
                     </button>
                     <button
                         className="session-btn"
                         onClick={() => decide('replace')}
                     >
-                        {MESSAGES.SESSION_REPLACE}
+                        {t('sessionReplace')}
                     </button>
                     <button
                         className="session-btn session-btn-ghost"
                         onClick={() => decide('cancel')}
                     >
-                        {MESSAGES.SESSION_CANCEL}
+                        {t('sessionCancel')}
                     </button>
                 </div>
             </div>

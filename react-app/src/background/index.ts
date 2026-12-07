@@ -251,7 +251,7 @@ const getSessionTab = (windowId: number): Promise<chrome.tabs.Tab | null> =>
         resolve(null);
         return;
       }
-      resolve(tabs.find(tab => tab.url?.includes("music.youtube.com")) ?? tabs[0]);
+      resolve(tabs.find(tab => isYtmUrl(tab.url)) ?? tabs[0]);
     });
   });
 
@@ -281,6 +281,11 @@ const handleIncomingLink = async (url: string) => {
   const message: SessionRuntimeMessage = { type: "SESSION_INCOMING_LINK", url };
   chrome.tabs.sendMessage(tabId, message, () => {
     if (chrome.runtime.lastError) {
+      if (tab.discarded) {
+        // Aba hibernada: abre nova janela de sessão sem destruir a fila da atual
+        void createSessionWindow(url);
+        return;
+      }
       // Content script indisponível (página ainda carregando): comportamento antigo
       chrome.tabs.update(tabId, { url });
     }
@@ -504,7 +509,14 @@ const handleYtmTab = async (tabId: number, windowId: number, url: string) => {
   }
 };
 
-const isYtmUrl = (url?: string): url is string => !!url?.includes("music.youtube.com");
+export const isYtmUrl = (url?: string): url is string => {
+  if (!url) return false;
+  try {
+    return new URL(url).hostname === "music.youtube.com";
+  } catch {
+    return false;
+  }
+};
 
 chrome.tabs.onCreated.addListener((tab) => {
   const url = tab.pendingUrl || tab.url;

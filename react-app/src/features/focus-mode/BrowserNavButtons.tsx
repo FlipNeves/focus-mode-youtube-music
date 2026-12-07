@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { SELECTORS } from '../../constants';
 import { watchDom } from '../../services/DomWatcher';
+import { useI18n } from '../../hooks/useI18n';
 import './styles/browser-nav.css';
 
 const BrowserNavButtons: React.FC = () => {
+    const { t } = useI18n();
     const [target, setTarget] = useState<Element | null>(null);
 
     useEffect(() => {
@@ -51,8 +53,8 @@ const BrowserNavButtons: React.FC = () => {
         <>
             <button
                 className="browser-nav-btn"
-                title="Voltar"
-                aria-label="Voltar no histórico"
+                title={t('navBack')}
+                aria-label={t('navBackAria')}
                 onClick={() => window.history.back()}
             >
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
@@ -61,8 +63,8 @@ const BrowserNavButtons: React.FC = () => {
             </button>
             <button
                 className="browser-nav-btn"
-                title="Avançar"
-                aria-label="Avançar no histórico"
+                title={t('navForward')}
+                aria-label={t('navForwardAria')}
                 onClick={() => window.history.forward()}
             >
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">

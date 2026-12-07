@@ -7,9 +7,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { SongInfo } from '../types';
 import { DEFAULT_SONG_INFO } from '../types';
-import { SELECTORS } from '../constants';
+import { BRAND_COLOR, SELECTORS } from '../constants';
 import {
-    extractAndApplyTheme,
+    extractColor,
+    toCssColor,
+    applyThemeColor,
     setAlbumArtVariable,
     timeStateService,
     onPlayerState,
@@ -27,6 +29,7 @@ export const useSongState = () => {
     const lastAlbumArtRef = useRef('');
     const lastSongIdRef = useRef('');
     const checkedSongRef = useRef('');
+    const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     /**
      * Sync song metadata from DOM (async part for album art)
@@ -35,7 +38,10 @@ export const useSongState = () => {
         if (newSrc && newSrc !== lastAlbumArtRef.current) {
             lastAlbumArtRef.current = newSrc;
             setAlbumArtVariable(newSrc);
-            await extractAndApplyTheme(newSrc);
+            const color = await extractColor(newSrc);
+            // Descarta resultado obsoleto se outra capa assumiu enquanto a extração rodava
+            if (lastAlbumArtRef.current !== newSrc) return;
+            applyThemeColor(color ? toCssColor(color) : BRAND_COLOR);
         }
     }, []);
 
@@ -46,12 +52,12 @@ export const useSongState = () => {
         const titleEl = document.querySelector(SELECTORS.TITLE);
         const artistEl = document.querySelector(SELECTORS.ARTIST);
 
-        const newTitle = titleEl?.textContent || 'Música';
-        const newArtist = artistEl?.textContent?.split('•')[0].trim() || 'Artista';
-        const songId = `${newTitle}-${newArtist}`;
+        const newTitle = titleEl?.textContent?.trim() || '';
+        const newArtist = artistEl?.textContent?.split('•')[0].trim() || '';
+        const songId = newTitle ? `${newTitle}-${newArtist}` : '';
 
         // Detect song change
-        const songChanged = songId !== lastSongIdRef.current && lastSongIdRef.current !== '';
+        const songChanged = songId !== '' && songId !== lastSongIdRef.current && lastSongIdRef.current !== '';
 
         if (songChanged) {
             lastSongIdRef.current = songId;
@@ -65,17 +71,19 @@ export const useSongState = () => {
             });
 
             // Short delay then resume time updates
-            setTimeout(() => {
+            if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+            transitionTimerRef.current = setTimeout(() => {
+                transitionTimerRef.current = null;
                 timeStateService.setTransitioning(false);
             }, 100);
         }
 
-        if (lastSongIdRef.current === '') {
+        if (lastSongIdRef.current === '' && songId !== '') {
             lastSongIdRef.current = songId;
         }
 
         // Com uma música carregada, confere (uma vez por faixa) se o DOM de que dependemos ainda existe
-        if (titleEl?.textContent && checkedSongRef.current !== songId) {
+        if (newTitle && checkedSongRef.current !== songId) {
             checkedSongRef.current = songId;
             checkPlayerSelectors();
         }
@@ -209,6 +217,10 @@ export const useSongState = () => {
         return () => {
             observer?.disconnect();
             if (mutationTimeout) clearTimeout(mutationTimeout);
+            if (transitionTimerRef.current) {
+                clearTimeout(transitionTimerRef.current);
+                transitionTimerRef.current = null;
+            }
             stopWatching();
 
             if (boundVideo) {

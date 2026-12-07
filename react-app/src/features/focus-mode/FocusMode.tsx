@@ -19,6 +19,7 @@ import { SELECTORS } from '../../constants';
 import { sessionService } from '../../services/SessionService';
 import { getPreloadedPreferences } from '../../services/PreferencesService';
 import { usePreferences } from '../../hooks/usePreferences';
+import { useI18n } from '../../hooks/useI18n';
 
 interface HudState {
     kind: 'volume' | 'seek';
@@ -45,6 +46,7 @@ const FocusMode = () => {
     const [showLyrics, setShowLyrics] = useState(() => getPreloadedPreferences().showLyrics);
     const [showVideo, setShowVideo] = useState(() => getPreloadedPreferences().showVideo);
     const { preferences, update: updatePreferences } = usePreferences();
+    const { t } = useI18n();
     const { songInfo, isPlaying, upNextInfo, volume, isLiked, setVolume, toggleLike, seekTo, playPause, next, prev } = useYTMObserver();
 
     const visualizerRef = useRef<HTMLDivElement>(null);
@@ -96,9 +98,8 @@ const FocusMode = () => {
                 );
                 if (isTyping) return;
 
-                // Diálogo modal aberto (ex.: confirmação de sessão): os atalhos
-                // do modo foco cedem para não fechar/agir por baixo dele
-                if (document.querySelector('.session-prompt-backdrop')) return;
+                // Diálogo modal aberto (sessão ou PIX): os atalhos do modo foco cedem
+                if (document.querySelector('.session-prompt-backdrop, .pix-modal-overlay')) return;
 
                 const { volume, currentTimeSec, duration } = stateRef.current;
 
@@ -204,24 +205,24 @@ const FocusMode = () => {
     }, [isActive]);
 
     // Orquestra o modo vídeo: garante o player page aberto (necessário para o
-    // <video> renderizar) e troca para a versão em vídeo. A troca via counterpart
-    // da fila reinicia a faixa, então a posição é restaurada via seek.
+    // <video> e ytmusic-av-toggle renderizarem) e troca para a versão em vídeo.
     useEffect(() => {
-        if (!(isActive && showVideo && videoAvailable)) return;
+        if (!(isActive && showVideo)) return;
 
         const pageWasOpen = isPlayerPageOpen();
         let everSwitched = false;
+        let resumeTimer: ReturnType<typeof setTimeout> | null = null;
 
         // A troca pela fila reinicia a faixa: volta à posição anterior, mas só
-        // se ainda for a mesma música e a posição couber nela. Na virada de
-        // faixa o estado pode ainda ser da música anterior, e o seek jogaria
-        // a nova para outro ponto.
+        // se ainda for a mesma música e a posição couber nela.
         const resumeAfterSwitch = (resumeAt: number) => {
             const titleAtSwitch = stateRef.current.title;
-            const titleInPage = document.querySelector(SELECTORS.TITLE)?.textContent || '';
+            const titleInPage = document.querySelector(SELECTORS.TITLE)?.textContent?.trim() || '';
             if (resumeAt <= 3 || titleInPage !== titleAtSwitch) return;
 
-            setTimeout(() => {
+            if (resumeTimer) clearTimeout(resumeTimer);
+            resumeTimer = setTimeout(() => {
+                resumeTimer = null;
                 const { title, duration } = stateRef.current;
                 if (title === titleAtSwitch && resumeAt < duration - 1) {
                     seekTo(resumeAt);
@@ -236,7 +237,7 @@ const FocusMode = () => {
             // Av-toggle já em "Vídeo" = troca pedida, stream carregando
             if (getAvSelection() === 'video') return;
 
-            if (hasVideoCounterpart()) {
+            if (hasVideoCounterpart() && canEnableVideoMode()) {
                 const resumeAt = stateRef.current.currentTimeSec;
                 const method = switchPlayback('video');
                 if (method) everSwitched = true;
@@ -250,6 +251,10 @@ const FocusMode = () => {
 
         return () => {
             clearInterval(interval);
+            if (resumeTimer) {
+                clearTimeout(resumeTimer);
+                resumeTimer = null;
+            }
             if (everSwitched && isVideoPlaybackActive()) {
                 const resumeAt = stateRef.current.currentTimeSec;
                 const method = switchPlayback('audio');
@@ -257,7 +262,7 @@ const FocusMode = () => {
             }
             if (!pageWasOpen) setPlayerPageOpen(false);
         };
-    }, [isActive, showVideo, videoAvailable, seekTo]);
+    }, [isActive, showVideo, seekTo]);
 
     // Eleva o <video> nativo do YTM para o slot da capa quando o modo vídeo está ativo.
     // O player continua intocado — só posicionamos o elemento por cima do overlay
@@ -291,8 +296,15 @@ const FocusMode = () => {
             const video = document.querySelector(SELECTORS.PLAYER_VIDEO);
             if (!slot || !video) return;
             const rect = slot.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+
             root.style.setProperty('--focus-video-width', `${Math.round(rect.width)}px`);
             root.style.setProperty('--focus-video-height', `${Math.round(rect.height)}px`);
+
+            if (!root.style.getPropertyValue('--focus-video-top')) {
+                root.style.setProperty('--focus-video-top', '0px');
+                root.style.setProperty('--focus-video-left', '0px');
+            }
 
             // O position:fixed do <video> é relativo a um ancestral com transform,
             // não à viewport: aplica o alvo, mede o desvio real e compensa.
@@ -305,15 +317,21 @@ const FocusMode = () => {
             root.style.setProperty('--focus-video-left', `${Math.round(rect.left - offsetX)}px`);
         };
 
-        // Duas passadas iniciais: aplica e corrige o desvio; o intervalo
-        // acompanha mudanças de layout (letras, redimensionamento, transições)
         syncPosition();
-        requestAnimationFrame(() => requestAnimationFrame(syncPosition));
-        const interval = setInterval(syncPosition, 300);
+        const raf1 = requestAnimationFrame(() => requestAnimationFrame(syncPosition));
+
+        const slot = document.querySelector('#focus-overlay .focus-album-container');
+        const resizeObserver = slot ? new ResizeObserver(syncPosition) : null;
+        if (slot && resizeObserver) resizeObserver.observe(slot);
+
+        const lyricsEl = document.querySelector('#focus-overlay .focus-lyrics');
+        lyricsEl?.addEventListener('transitionend', syncPosition);
         window.addEventListener('resize', syncPosition);
 
         return () => {
-            clearInterval(interval);
+            cancelAnimationFrame(raf1);
+            resizeObserver?.disconnect();
+            lyricsEl?.removeEventListener('transitionend', syncPosition);
             window.removeEventListener('resize', syncPosition);
             if (pageEl && pageWasStatic) {
                 pageEl.style.position = '';
@@ -327,9 +345,9 @@ const FocusMode = () => {
             <BrowserNavButtons />
             <FocusButton onClick={toggle} />
             {isActive && (
-                <ErrorBoundary>
+                <ErrorBoundary onClose={() => setIsActive(false)}>
                     <div id="focus-overlay" className={`visible ${isPlaying ? 'is-playing' : ''}`}>
-                        <button className="focus-close-btn" title="Sair do Modo Foco" aria-label="Fechar modo foco" onClick={toggle}>
+                        <button className="focus-close-btn" title={t('closeFocusTitle')} aria-label={t('closeFocusAria')} onClick={toggle}>
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
                             </svg>
@@ -396,7 +414,7 @@ const FocusMode = () => {
                         )}
 
                         <p className="focus-shortcuts-hint" aria-hidden="true">
-                            atalhos: ← → tempo &nbsp;·&nbsp; ↑ ↓ volume &nbsp;·&nbsp; espaço pausa
+                            {t('shortcutsHint')}
                         </p>
 
                         <PixDonation />

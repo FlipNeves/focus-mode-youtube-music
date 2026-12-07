@@ -16,6 +16,7 @@
 
 /** Throttling for extract operations */
 let lastExtractTime = 0;
+let extractTrailingTimer = null;
 const EXTRACT_THROTTLE_MS = 500;
 
 /** Cache for last next track to avoid duplicate messages */
@@ -32,8 +33,8 @@ let lastNextTrack = null;
 function normalizeArtist(artist) {
     if (!artist) return '';
     return artist.toLowerCase()
-        .replace(/\s+e\s+/g, '|')
-        .replace(/,\s*/g, '|')
+        .replace(/\s+(?:e|with|feat\.?|ft\.?)\s+/g, '|')
+        .replace(/\s*[&,]\s*/g, '|')
         .split('|')
         .map(a => a.trim())
         .filter(a => a)
@@ -41,24 +42,7 @@ function normalizeArtist(artist) {
         .join('|');
 }
 
-/**
- * Check if a queue item is video content (not audio-only)
- */
-function isVideoContent(item) {
-    try {
-        const data = item.data || item.__data || {};
-        const watchEndpoint = data.navigationEndpoint?.watchEndpoint;
-        const musicConfig = watchEndpoint?.watchEndpointMusicSupportedConfigs?.watchEndpointMusicConfig;
-        const musicVideoType = musicConfig?.musicVideoType;
-
-        if (musicVideoType) {
-            return musicVideoType !== 'MUSIC_VIDEO_TYPE_ATV';
-        }
-        return false;
-    } catch (e) {
-        return false;
-    }
-}
+const IS_PORTUGUESE = (navigator.language || '').toLowerCase().startsWith('pt');
 
 /**
  * Warn once in the console when a YTM internal the extension relies on is
@@ -68,7 +52,13 @@ const warnedKeys = new Set();
 function warnOnce(key, message) {
     if (warnedKeys.has(key)) return;
     warnedKeys.add(key);
-    console.warn('[Focus Mode for YouTube Music] O YouTube Music mudou: ' + message + '. Recursos que dependem disso podem não funcionar.');
+    const prefix = IS_PORTUGUESE
+        ? '[Focus Mode for YouTube Music] O YouTube Music mudou: '
+        : '[Focus Mode for YouTube Music] YouTube Music changed: ';
+    const suffix = IS_PORTUGUESE
+        ? '. Recursos que dependem disso podem não funcionar.'
+        : '. Features depending on it may stop working.';
+    console.warn(prefix + message + suffix);
 }
 
 // ==========================================
@@ -148,7 +138,7 @@ function findNextValidTrack(searchItems, startIndex, nowPlayingTitle, nowPlaying
             const isSameArtist = candidateNormalized === currentNormalized;
             const isDuplicate = isSameTitle && isSameArtist;
 
-            if (isDuplicate || isVideoContent(candidateItem)) {
+            if (isDuplicate) {
                 continue;
             }
 
@@ -164,8 +154,19 @@ function findNextValidTrack(searchItems, startIndex, nowPlayingTitle, nowPlaying
 function extractNextTrackFromPlayer() {
     try {
         const now = Date.now();
-        if (now - lastExtractTime < EXTRACT_THROTTLE_MS) {
+        const elapsed = now - lastExtractTime;
+        if (elapsed < EXTRACT_THROTTLE_MS) {
+            if (!extractTrailingTimer) {
+                extractTrailingTimer = setTimeout(function () {
+                    extractTrailingTimer = null;
+                    extractNextTrackFromPlayer();
+                }, EXTRACT_THROTTLE_MS - elapsed);
+            }
             return;
+        }
+        if (extractTrailingTimer) {
+            clearTimeout(extractTrailingTimer);
+            extractTrailingTimer = null;
         }
         lastExtractTime = now;
 
@@ -244,7 +245,7 @@ function extractNextTrackFromPlayer() {
                 window.postMessage({
                     type: 'YTM_NEXT_TRACK_DOM',
                     data: nextData
-                }, '*');
+                }, window.location.origin);
             }
         }
     } catch (e) {
@@ -273,7 +274,12 @@ function getCurrentVideoId() {
     }
 
     if (document.getElementById('movie_player')) {
-        warnOnce('video-id', 'o player não informa o id da música (getVideoData)');
+        warnOnce(
+            'video-id',
+            IS_PORTUGUESE
+                ? 'o player não informa o id da música (getVideoData)'
+                : 'player does not expose track id (getVideoData)'
+        );
     }
     return null;
 }
@@ -291,7 +297,12 @@ function postPlayerState() {
     const player = document.getElementById('movie_player');
     if (!player) return;
     if (typeof player.getCurrentTime !== 'function' || typeof player.getDuration !== 'function') {
-        warnOnce('player-time', 'o player não expõe getCurrentTime/getDuration');
+        warnOnce(
+            'player-time',
+            IS_PORTUGUESE
+                ? 'o player não expõe getCurrentTime/getDuration'
+                : 'player does not expose getCurrentTime/getDuration'
+        );
         return;
     }
 
@@ -303,17 +314,20 @@ function postPlayerState() {
             duration: player.getDuration(),
             videoId: data.video_id || null,
             playlistId: player.getPlaylistId?.() || null,
-        }, '*');
+        }, window.location.origin);
     } catch (e) {
         // Player switching tracks
     }
 }
 
 /** YTM command that inserts a track (or playlist) right after the current one */
-function buildPlayNextEndpoint(target) {
+function buildPlayNextEndpoint(target, customToastText) {
     const watchEndpoint = target.videoId ? { videoId: target.videoId } : { playlistId: target.playlistId };
     const queueTarget = Object.assign({}, watchEndpoint, { onEmptyQueue: { watchEndpoint: watchEndpoint } });
-    const toastText = target.videoId ? 'A música será tocada em seguida' : 'A playlist será tocada em seguida';
+    const defaultToast = target.videoId
+        ? (IS_PORTUGUESE ? 'A música será tocada em seguida' : 'Song will play next')
+        : (IS_PORTUGUESE ? 'A playlist será tocada em seguida' : 'Playlist will play next');
+    const toastText = customToastText || defaultToast;
 
     return {
         queueAddEndpoint: {
@@ -368,8 +382,8 @@ function runWithResolveCommand(endpoint) {
 
 const wait = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
 
-async function playNext(target) {
-    const endpoint = buildPlayNextEndpoint(target);
+async function playNext(target, toastText) {
+    const endpoint = buildPlayNextEndpoint(target, toastText);
     const lengthBefore = document.querySelectorAll('ytmusic-player-queue-item').length;
 
     for (const run of [runFromMenuItem, runWithResolveCommand]) {
@@ -385,7 +399,12 @@ async function playNext(target) {
         }
     }
 
-    warnOnce('play-next', 'o comando "Tocar a seguir" não alterou a fila');
+    warnOnce(
+        'play-next',
+        IS_PORTUGUESE
+            ? 'o comando "Tocar a seguir" não alterou a fila'
+            : '"Play next" command did not update the queue'
+    );
     return false;
 }
 
@@ -419,6 +438,9 @@ window.addEventListener('message', (event) => {
 
             const video = document.querySelector('video');
             if (video) {
+                if (value > 0 && video.muted) {
+                    video.muted = false;
+                }
                 video.volume = Math.pow(value / 100, 2);
             }
         }
@@ -449,7 +471,7 @@ window.addEventListener('message', (event) => {
 
     // Video ID request
     if (event.data?.type === 'YTM_GET_VIDEO_ID') {
-        window.postMessage({ type: 'YTM_VIDEO_ID_RESPONSE', videoId: getCurrentVideoId() }, '*');
+        window.postMessage({ type: 'YTM_VIDEO_ID_RESPONSE', videoId: getCurrentVideoId() }, window.location.origin);
     }
 
     // Play next ("Tocar a seguir")
@@ -458,8 +480,8 @@ window.addEventListener('message', (event) => {
         const target = { videoId: event.data.videoId || null, playlistId: event.data.playlistId || null };
         if (!target.videoId && !target.playlistId) return;
 
-        playNext(target).then(function (ok) {
-            window.postMessage({ type: 'YTM_PLAY_NEXT_RESULT', requestId: requestId, ok: ok }, '*');
+        playNext(target, event.data.toastText).then(function (ok) {
+            window.postMessage({ type: 'YTM_PLAY_NEXT_RESULT', requestId: requestId, ok: ok }, window.location.origin);
         });
     }
 });

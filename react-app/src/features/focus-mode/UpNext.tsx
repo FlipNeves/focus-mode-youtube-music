@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getUpcomingTracks, playQueueTrack, type QueueTrack } from '../../services/QueueService';
+import { useI18n } from '../../hooks/useI18n';
 
 interface UpNextProps {
     nextTitle: string;
@@ -13,6 +14,7 @@ interface UpNextProps {
  * das próximas músicas da fila (clicáveis para pular direto para elas).
  */
 const UpNext: React.FC<UpNextProps> = ({ nextTitle, nextArtist }) => {
+    const { t } = useI18n();
     const [expanded, setExpanded] = useState(false);
     const [tracks, setTracks] = useState<QueueTrack[]>([]);
 
@@ -46,11 +48,11 @@ const UpNext: React.FC<UpNextProps> = ({ nextTitle, nextArtist }) => {
             onMouseLeave={handleCardLeave}
         >
             <div className="focus-next-header">
-                <h3>A SEGUIR</h3>
+                <h3>{t('upNext')}</h3>
                 <button
                     className={`upnext-more-btn ${expanded ? 'active' : ''}`}
-                    title="Ver fila de reprodução"
-                    aria-label="Ver fila de reprodução"
+                    title={t('viewQueue')}
+                    aria-label={t('viewQueue')}
                     aria-expanded={expanded}
                     onMouseEnter={handleMoreEnter}
                     onClick={() => (expanded ? setExpanded(false) : handleMoreEnter())}
@@ -72,7 +74,7 @@ const UpNext: React.FC<UpNextProps> = ({ nextTitle, nextArtist }) => {
                             key={`${track.title}-${index}`}
                             className="upnext-queue-item"
                             role="listitem"
-                            title="Tocar esta música"
+                            title={t('playThisTrack')}
                             onClick={() => handleTrackClick(track)}
                         >
                             <span className="upnext-queue-index">{index + 1}</span>

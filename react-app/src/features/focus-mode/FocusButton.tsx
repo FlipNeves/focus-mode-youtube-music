@@ -1,7 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { MESSAGES, SELECTORS } from '../../constants';
+import { SELECTORS } from '../../constants';
 import { watchDom } from '../../services/DomWatcher';
+import { useI18n } from '../../hooks/useI18n';
 import FocusIcon from './FocusIcon';
 
 interface FocusButtonProps {
@@ -9,6 +10,7 @@ interface FocusButtonProps {
 }
 
 const FocusButton: React.FC<FocusButtonProps> = ({ onClick }) => {
+    const { t } = useI18n();
     const [target, setTarget] = React.useState<Element | null>(null);
 
     // Se a SPA do YTM recriar a barra de controles, o container é recriado
@@ -31,7 +33,7 @@ const FocusButton: React.FC<FocusButtonProps> = ({ onClick }) => {
     }
 
     return ReactDOM.createPortal(
-        <button id="btn-cinema-mode" title={MESSAGES.FOCUS_MODE} aria-label={MESSAGES.FOCUS_MODE} onClick={onClick}>
+        <button id="btn-cinema-mode" title={t('focusMode')} aria-label={t('focusMode')} onClick={onClick}>
             <FocusIcon />
         </button>,
         target

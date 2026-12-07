@@ -22,7 +22,8 @@ import type {
     SessionRuntimeMessage,
     SessionSummary,
 } from '../types/sessions';
-import { MESSAGES, SELECTORS } from '../constants';
+import { SELECTORS } from '../constants';
+import { t } from '../i18n';
 import { onPlayerState, playNext, seekTo, type PlayerSnapshot } from './YTMBridge';
 import { getQueueTarget } from './TrackUrl';
 
@@ -34,6 +35,9 @@ const PLAYBACK_REPORT_INTERVAL_MS = 10_000;
 
 /** Tempo máximo para a faixa reaberta carregar antes de desistir de restaurar */
 const RESTORE_TIMEOUT_MS = 30_000;
+
+/** Janela pós-restauração para segurar o autoplay tardio do YTM */
+const AUTOPLAY_GUARD_MS = 3000;
 
 const hasRuntime = (): boolean => {
     try {
@@ -172,9 +176,9 @@ class SessionService {
         this.pendingRequest = {
             url,
             songTitle: document.querySelector(SELECTORS.TITLE)?.textContent?.trim()
-                || MESSAGES.DEFAULT_TITLE,
+                || t('defaultTitle'),
             artist: document.querySelector(SELECTORS.ARTIST)?.textContent?.split('•')[0].trim()
-                || MESSAGES.DEFAULT_ARTIST,
+                || t('defaultArtist'),
             canQueue: getQueueTarget(url) !== null,
         };
         this.notify();
@@ -183,9 +187,12 @@ class SessionService {
     /** "Tocar a seguir": entra na fila desta sessão, sem trocar a música atual */
     private async queueNext(url: string): Promise<void> {
         const target = getQueueTarget(url);
-        const queued = target ? await playNext(target) : false;
+        const toastText = target
+            ? ('videoId' in target ? t('playNextTrackToast') : t('playNextPlaylistToast'))
+            : undefined;
+        const queued = target ? await playNext(target, toastText) : false;
         if (!queued) {
-            this.noticeListeners.forEach(listener => listener(MESSAGES.QUEUE_FAILED));
+            this.noticeListeners.forEach(listener => listener(t('queueFailed')));
         }
     }
 
@@ -223,21 +230,55 @@ class SessionService {
 
     /**
      * Quando a faixa reaberta carrega: pausa (o navegador acabou de abrir —
-     * tocar sozinho seria invasivo) e volta à posição salva. Só a primeira
-     * leitura conta, para não interferir quando a pessoa der play.
+     * tocar sozinho seria invasivo) e volta à posição salva. Como o autoplay do
+     * YTM pode iniciar logo após o loadeddata, mantém uma guarda breve até o
+     * usuário interagir manualmente.
      */
     private applyRestore(restore: SessionRestore): void {
+        let restoreTimeout: ReturnType<typeof setTimeout> | null = null;
+        let guardTimeout: ReturnType<typeof setTimeout> | null = null;
+        let guardedVideo: HTMLVideoElement | null = null;
+
+        const onAutoPlay = () => {
+            this.pausePlayback();
+        };
+
+        const clearGuard = () => {
+            if (guardTimeout) {
+                clearTimeout(guardTimeout);
+                guardTimeout = null;
+            }
+            if (guardedVideo) {
+                guardedVideo.removeEventListener('play', onAutoPlay);
+                guardedVideo = null;
+            }
+            document.removeEventListener('pointerdown', clearGuard, true);
+            document.removeEventListener('keydown', clearGuard, true);
+        };
+
         const stop = onPlayerState(snapshot => {
             if (snapshot.videoId !== restore.videoId) return;
             stop();
-            clearTimeout(timeout);
+            if (restoreTimeout) {
+                clearTimeout(restoreTimeout);
+                restoreTimeout = null;
+            }
 
-            this.pausePlayback();
             if (restore.time > 3 && restore.time < snapshot.duration - 3) {
                 seekTo(restore.time);
             }
+            this.pausePlayback();
+
+            const video = document.querySelector<HTMLVideoElement>(SELECTORS.VIDEO);
+            if (video) {
+                guardedVideo = video;
+                video.addEventListener('play', onAutoPlay);
+                document.addEventListener('pointerdown', clearGuard, { capture: true, passive: true });
+                document.addEventListener('keydown', clearGuard, { capture: true, passive: true });
+                guardTimeout = setTimeout(clearGuard, AUTOPLAY_GUARD_MS);
+            }
         });
-        const timeout = setTimeout(stop, RESTORE_TIMEOUT_MS);
+        restoreTimeout = setTimeout(stop, RESTORE_TIMEOUT_MS);
     }
 
     private isPlaying(): boolean {

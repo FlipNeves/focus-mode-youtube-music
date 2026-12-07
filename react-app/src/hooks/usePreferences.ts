@@ -6,6 +6,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { setActiveLocale } from '../i18n';
 import {
     getPreloadedPreferences,
     onPreferencesChange,
@@ -19,6 +20,9 @@ export const usePreferences = () => {
     useEffect(() => onPreferencesChange(setPreferences), []);
 
     const update = useCallback((patch: Partial<Preferences>) => {
+        if (patch.language !== undefined) {
+            setActiveLocale(patch.language);
+        }
         setPreferences((current) => ({ ...current, ...patch }));
         void savePreferences(patch);
     }, []);

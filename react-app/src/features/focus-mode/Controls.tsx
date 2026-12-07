@@ -1,4 +1,5 @@
 import React from 'react';
+import { useI18n } from '../../hooks/useI18n';
 
 interface ControlsProps {
     isPlaying: boolean;
@@ -21,13 +22,15 @@ const Controls: React.FC<ControlsProps> = ({
     showLyrics,
     onToggleLyrics,
 }) => {
+    const { t } = useI18n();
+
     return (
         <div className="focus-controls">
             {onToggleLyrics && (
                 <button
                     className={`focus-btn lyrics-toggle ${showLyrics ? 'active' : ''}`}
-                    title={showLyrics ? 'Ocultar letra' : 'Mostrar letra'}
-                    aria-label={showLyrics ? 'Ocultar letra da música' : 'Mostrar letra da música'}
+                    title={showLyrics ? t('hideLyrics') : t('showLyrics')}
+                    aria-label={showLyrics ? t('hideLyricsAria') : t('showLyricsAria')}
                     aria-pressed={showLyrics}
                     onClick={onToggleLyrics}
                 >
@@ -36,14 +39,14 @@ const Controls: React.FC<ControlsProps> = ({
                     </svg>
                 </button>
             )}
-            <button className="focus-btn prev" title="Anterior" aria-label="Música anterior" onClick={onPrev}>
+            <button className="focus-btn prev" title={t('previous')} aria-label={t('previousAria')} onClick={onPrev}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"></path></svg>
             </button>
-            <button className="focus-btn play-pause" title={isPlaying ? 'Pausar' : 'Reproduzir'} aria-label={isPlaying ? 'Pausar música' : 'Reproduzir música'} onClick={onPlayPause}>
+            <button className="focus-btn play-pause" title={isPlaying ? t('pause') : t('play')} aria-label={isPlaying ? t('pauseMusic') : t('playMusic')} onClick={onPlayPause}>
                 <svg viewBox="0 0 24 24" className="icon-play" style={{ display: isPlaying ? 'none' : 'block' }} aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
                 <svg viewBox="0 0 24 24" className="icon-pause" style={{ display: isPlaying ? 'block' : 'none' }} aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path></svg>
             </button>
-            <button className="focus-btn next" title="Próxima" aria-label="Próxima música" onClick={onNext}>
+            <button className="focus-btn next" title={t('next')} aria-label={t('nextAria')} onClick={onNext}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path></svg>
             </button>
 
@@ -58,7 +61,7 @@ const Controls: React.FC<ControlsProps> = ({
                     value={volume}
                     onChange={(e) => onVolumeChange(Number(e.target.value))}
                     className="focus-volume-slider"
-                    aria-label={`Volume: ${volume}%`}
+                    aria-label={t('volumeAria', { volume })}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={volume}

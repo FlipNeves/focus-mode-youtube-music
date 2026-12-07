@@ -191,6 +191,28 @@ kbd {
     text-decoration: underline;
 }
 
+.options-select {
+    flex-shrink: 0;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.options-select:focus-visible {
+    outline: 2px solid var(--fmp-brand);
+    outline-offset: 2px;
+}
+
+.options-select option {
+    background: #1b1b20;
+    color: #ffffff;
+}
+
 .options-footer {
     color: var(--text-secondary);
     font-size: 0.8rem;

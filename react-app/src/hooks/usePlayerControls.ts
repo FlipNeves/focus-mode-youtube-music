@@ -36,7 +36,7 @@ export const usePlayerControls = (): PlayerControls & {
             } else {
                 const video = document.querySelector(SELECTORS.VIDEO) as HTMLVideoElement;
                 if (video) {
-                    setVolumeState(Math.round(Math.sqrt(video.volume) * 100));
+                    setVolumeState(video.muted ? 0 : Math.round(Math.sqrt(video.volume) * 100));
                 }
             }
 
@@ -60,7 +60,7 @@ export const usePlayerControls = (): PlayerControls & {
         const handlePause = () => setIsPlaying(false);
         const handleVolumeChange = (e: Event) => {
             const video = e.target as HTMLVideoElement;
-            setVolumeState(Math.round(Math.sqrt(video.volume) * 100));
+            setVolumeState(video.muted ? 0 : Math.round(Math.sqrt(video.volume) * 100));
         };
 
         // Bind to video element (guarda referência para o cleanup correto)

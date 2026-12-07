@@ -154,6 +154,38 @@ describe('janelas restauradas e links', () => {
         const prompts = mock.sentMessages.filter((m) => m.tabId === sessionTab && m.message.type === 'SESSION_INCOMING_LINK');
         expect(prompts).toHaveLength(1);
     });
+
+    it('não fecha nem redireciona aba de outro site que cite music.youtube.com na URL', async () => {
+        const mock = await loadBackground();
+        const { windowId: sessionId, tabId: sessionTab } = mock.addWindow('popup', YTM);
+        await flush();
+
+        const externalUrl = 'https://www.google.com/search?q=music.youtube.com';
+        const { tabId: externalTab } = mock.addWindow('normal', externalUrl);
+        await flush();
+
+        expect([...mock.windows.values()].flatMap((w) => w.tabs).some((t) => t.id === externalTab)).toBe(true);
+        expect(mock.sentMessages.some((m) => m.tabId === sessionTab && m.message.type === 'SESSION_INCOMING_LINK')).toBe(false);
+        expect(mock.local.ytmSessionWindows).toEqual([sessionId]);
+    });
+
+    it('abre nova sessão se a aba da sessão ativa estiver hibernada (discarded)', async () => {
+        const mock = await loadBackground();
+        const { windowId: sessionId, tabId: sessionTab } = mock.addWindow('popup', `${YTM}watch?v=atual`);
+        await flush();
+
+        const sessionTabObj = mock.windows.get(sessionId)!.tabs.find((t) => t.id === sessionTab)!;
+        sessionTabObj.discarded = true;
+
+        const incomingUrl = `${YTM}watch?v=novo`;
+        mock.addWindow('normal', incomingUrl);
+        await flush();
+
+        expect(sessionTabObj.url).toBe(`${YTM}watch?v=atual`);
+        expect(mock.createdWindows).toEqual([
+            expect.objectContaining({ type: 'popup', url: incomingUrl }),
+        ]);
+    });
 });
 
 describe('atalho e avisos', () => {

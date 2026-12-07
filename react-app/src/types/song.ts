@@ -39,8 +39,8 @@ export interface UpNextInfo {
  */
 export const DEFAULT_SONG_INFO: SongInfo = {
     albumArt: '',
-    title: 'Música',
-    artist: 'Artista',
+    title: '',
+    artist: '',
     currentTime: '0:00',
     totalTime: '0:00',
     progress: 0,

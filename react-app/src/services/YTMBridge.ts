@@ -37,7 +37,7 @@ export interface PlayerSnapshot {
  * @param value - Volume level (0-100)
  */
 export const setVolume = (value: number): void => {
-    window.postMessage({ type: MESSAGE_TYPES.SET_VOLUME, value }, '*');
+    window.postMessage({ type: MESSAGE_TYPES.SET_VOLUME, value }, window.location.origin);
 };
 
 /**
@@ -45,7 +45,7 @@ export const setVolume = (value: number): void => {
  * @param time - Time in seconds
  */
 export const seekTo = (time: number): void => {
-    window.postMessage({ type: MESSAGE_TYPES.SEEK, time }, '*');
+    window.postMessage({ type: MESSAGE_TYPES.SEEK, time }, window.location.origin);
 };
 
 /**
@@ -64,7 +64,7 @@ export const getVideoId = (): Promise<string | null> => {
         };
 
         window.addEventListener('message', handler);
-        window.postMessage({ type: MESSAGE_TYPES.GET_VIDEO_ID }, '*');
+        window.postMessage({ type: MESSAGE_TYPES.GET_VIDEO_ID }, window.location.origin);
 
         // Timeout after 500ms
         setTimeout(() => {
@@ -129,7 +129,10 @@ let playNextSequence = 0;
  * Insert a track (or playlist) right after the current one ("Tocar a seguir")
  * @returns Promise resolving to whether the queue actually changed
  */
-export const playNext = (target: { videoId?: string | null; playlistId?: string | null }): Promise<boolean> =>
+export const playNext = (
+    target: { videoId?: string | null; playlistId?: string | null },
+    toastText?: string
+): Promise<boolean> =>
     new Promise((resolve) => {
         const requestId = `play-next-${Date.now()}-${++playNextSequence}`;
 
@@ -154,5 +157,6 @@ export const playNext = (target: { videoId?: string | null; playlistId?: string 
             requestId,
             videoId: target.videoId ?? null,
             playlistId: target.playlistId ?? null,
-        }, '*');
+            toastText: toastText ?? null,
+        }, window.location.origin);
     });
