@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dedupeCounterparts } from './QueueService';
+import { dedupeCounterparts, extractDurationFromByline } from './QueueService';
 
 const track = (title: string, artist: string, isVideo: boolean) => ({ title, artist, isVideo });
 
@@ -63,5 +63,17 @@ describe('dedupeCounterparts', () => {
 
         expect(result).toHaveLength(1);
         expect(result[0].isVideo).toBe(true);
+    });
+});
+
+describe('extractDurationFromByline', () => {
+    it('extrai a duração do último segmento do byline', () => {
+        expect(extractDurationFromByline('Djavan • 3:45')).toBe('3:45');
+        expect(extractDurationFromByline('Artista • Álbum • 1:02:10')).toBe('1:02:10');
+    });
+
+    it('retorna vazio quando não há duração válida', () => {
+        expect(extractDurationFromByline('Djavan • 2020')).toBe('');
+        expect(extractDurationFromByline('')).toBe('');
     });
 });

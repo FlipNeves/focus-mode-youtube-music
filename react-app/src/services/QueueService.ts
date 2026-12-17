@@ -14,11 +14,24 @@ export interface QueueTrack {
     title: string;
     /** Artista (primeiro segmento do byline) */
     artist: string;
+    /** URL da capa/miniatura da faixa */
+    thumbnail: string;
+    /** Duração formatada (ex.: "3:42"), quando disponível */
+    duration: string;
     /** Item original da fila (clicado para tocar a faixa) */
     element: HTMLElement;
     /** Se o item é a versão em vídeo (thumbnail 16:9 do i.ytimg.com) */
     isVideo: boolean;
 }
+
+const DURATION_REGEX = /^\d+:\d{2}(:\d{2})?$/;
+
+/** Extrai duração (ex.: "3:42") do último segmento do byline quando existir */
+export const extractDurationFromByline = (bylineText: string): string => {
+    const parts = bylineText.split('•').map((part) => part.trim()).filter(Boolean);
+    const last = parts[parts.length - 1] ?? '';
+    return DURATION_REGEX.test(last) ? last : '';
+};
 
 const getQueueItems = (): HTMLElement[] => {
     const queue = document.querySelector(SELECTORS.QUEUE);
@@ -85,12 +98,18 @@ export const getUpcomingTracks = (limit = 20): QueueTrack[] => {
     const upcoming = items.slice(currentIndex + 1);
 
     const tracks = upcoming
-        .map((item) => ({
-            title: item.querySelector(SELECTORS.QUEUE_ITEM_TITLE)?.textContent?.trim() || '',
-            artist: item.querySelector(SELECTORS.QUEUE_ITEM_BYLINE)?.textContent?.split('•')[0]?.trim() || '',
-            element: item,
-            isVideo: isVideoThumbnail(item),
-        }))
+        .map((item) => {
+            const bylineText = item.querySelector(SELECTORS.QUEUE_ITEM_BYLINE)?.textContent || '';
+            const durationText = item.querySelector('.duration')?.textContent?.trim() || extractDurationFromByline(bylineText);
+            return {
+                title: item.querySelector(SELECTORS.QUEUE_ITEM_TITLE)?.textContent?.trim() || '',
+                artist: bylineText.split('•')[0]?.trim() || '',
+                thumbnail: item.querySelector<HTMLImageElement>('img')?.src || '',
+                duration: durationText,
+                element: item,
+                isVideo: isVideoThumbnail(item),
+            };
+        })
         .filter((track) => track.title);
 
     return dedupeCounterparts(tracks).slice(0, limit);

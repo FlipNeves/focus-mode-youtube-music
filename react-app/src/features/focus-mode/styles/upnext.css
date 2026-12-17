@@ -6,15 +6,24 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    width: clamp(180px, 18vw, 300px);
-    background: var(--ytm-focus-surface);
-    border: 1px solid var(--ytm-focus-border);
+    flex: 0 0 auto;
+    width: clamp(190px, 19vw, 300px);
+    margin-left: clamp(24px, 3.2vw, 56px);
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.72));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13));
     padding: 24px;
-    border-radius: var(--ytm-focus-radius);
-    backdrop-filter: blur(10px);
-    animation: fadeIn 1s ease-out 0.3s backwards;
+    border-radius: 22px;
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    box-shadow: var(--fmp-panel-shadow, 0 22px 56px rgba(0, 0, 0, 0.46));
     overflow: hidden;
-    transition: transform 0.4s ease;
+    box-sizing: border-box;
+    transition:
+        width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s ease,
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.2s ease;
 }
 
 .focus-next-header {
@@ -28,7 +37,7 @@
 .focus-next h3 {
     color: var(--ytm-focus-secondary);
     text-transform: uppercase;
-    font-size: 8.5px;
+    font-size: 11px;
     letter-spacing: 1.5px;
     margin: 0;
 }
@@ -39,7 +48,7 @@
     border: 1px solid var(--ytm-focus-border);
     border-radius: 14px;
     color: var(--ytm-focus-secondary);
-    font-size: 8px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 1px;
     line-height: 1;
@@ -55,12 +64,39 @@
     background: var(--ytm-focus-surface-hover);
     border-color: var(--ytm-focus-border-hover);
     color: var(--ytm-focus-primary);
+    transform: scale(1.06);
+}
+
+.upnext-more-btn:active {
+    transform: scale(0.94);
 }
 
 .next-track-card {
     display: flex;
     align-items: center;
     gap: 15px;
+}
+
+.next-track-btn {
+    width: 100%;
+    padding: 8px 10px;
+    margin: -8px -10px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background-color 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.next-track-btn:hover:not(:disabled) {
+    background-color: var(--ytm-focus-surface-hover);
+    transform: translateX(4px);
+}
+
+.next-track-btn:active:not(:disabled) {
+    transform: scale(0.98);
 }
 
 .next-info {
@@ -73,7 +109,7 @@
 
 .next-title {
     color: var(--ytm-focus-primary);
-    font-size: clamp(10px, 1.6vmin, 13px);
+    font-size: clamp(13px, 1.7vmin, 16px);
     font-weight: 500;
     margin-bottom: 4px;
     display: -webkit-box;
@@ -85,7 +121,7 @@
 
 .next-artist {
     color: var(--ytm-focus-secondary);
-    font-size: clamp(8.5px, 1.4vmin, 11px);
+    font-size: clamp(12px, 1.45vmin, 14px);
     display: -webkit-box;
     -webkit-line-clamp: 1;
     line-clamp: 1;
@@ -110,9 +146,14 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
     animation: fadeIn 0.25s ease-out;
+}
+
+@supports (-moz-appearance: none) {
+    .upnext-queue-list {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+    }
 }
 
 .upnext-queue-list::-webkit-scrollbar {
@@ -144,22 +185,39 @@
 
 .upnext-queue-index {
     color: rgba(255, 255, 255, 0.4);
-    font-size: 7.5px;
+    font-size: 11px;
     min-width: 18px;
     text-align: right;
     flex-shrink: 0;
+}
+
+.upnext-queue-thumb {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.08);
 }
 
 .upnext-queue-text {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    flex: 1;
+}
+
+.upnext-queue-duration {
+    color: rgba(255, 255, 255, 0.48);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
 }
 
 /* Tipografia alinhada com .next-title / .next-artist */
 .upnext-queue-title {
     color: var(--ytm-focus-primary);
-    font-size: clamp(9px, 1.45vmin, 11.5px);
+    font-size: clamp(12px, 1.5vmin, 14px);
     font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -168,7 +226,7 @@
 
 .upnext-queue-artist {
     color: var(--ytm-focus-secondary);
-    font-size: clamp(7.8px, 1.25vmin, 10px);
+    font-size: clamp(11px, 1.3vmin, 12.5px);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

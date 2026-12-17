@@ -5,15 +5,16 @@ import { useI18n } from '../../hooks/useI18n';
 interface UpNextProps {
     nextTitle: string;
     nextArtist: string;
+    onPlayNext?: () => void;
 }
 
 /**
  * UpNext - Próxima música + fila completa no hover
  *
- * O card mostra a próxima faixa; ao passar o mouse, expande com a lista
- * das próximas músicas da fila (clicáveis para pular direto para elas).
+ * O card mostra a próxima faixa (clicável para pular direto para ela);
+ * ao passar o mouse no "···", expande com a lista das próximas músicas.
  */
-const UpNext: React.FC<UpNextProps> = ({ nextTitle, nextArtist }) => {
+const UpNext: React.FC<UpNextProps> = ({ nextTitle, nextArtist, onPlayNext }) => {
     const { t } = useI18n();
     const [expanded, setExpanded] = useState(false);
     const [tracks, setTracks] = useState<QueueTrack[]>([]);
@@ -60,12 +61,18 @@ const UpNext: React.FC<UpNextProps> = ({ nextTitle, nextArtist }) => {
                     · · ·
                 </button>
             </div>
-            <div className="next-track-card">
+            <button
+                type="button"
+                className="next-track-card next-track-btn"
+                title={t('upNextPlayNextTitle')}
+                onClick={() => onPlayNext?.()}
+                disabled={!onPlayNext}
+            >
                 <div className="next-info">
                     <span className="next-title">{nextTitle}</span>
                     <span className="next-artist">{nextArtist}</span>
                 </div>
-            </div>
+            </button>
 
             {expanded && tracks.length > 0 && (
                 <div className="upnext-queue-list" role="list">
@@ -77,11 +84,23 @@ const UpNext: React.FC<UpNextProps> = ({ nextTitle, nextArtist }) => {
                             title={t('playThisTrack')}
                             onClick={() => handleTrackClick(track)}
                         >
-                            <span className="upnext-queue-index">{index + 1}</span>
+                            {track.thumbnail ? (
+                                <img
+                                    src={track.thumbnail}
+                                    alt=""
+                                    className="upnext-queue-thumb"
+                                    loading="lazy"
+                                />
+                            ) : (
+                                <span className="upnext-queue-index">{index + 1}</span>
+                            )}
                             <span className="upnext-queue-text">
                                 <span className="upnext-queue-title">{track.title}</span>
                                 <span className="upnext-queue-artist">{track.artist}</span>
                             </span>
+                            {track.duration && (
+                                <span className="upnext-queue-duration">{track.duration}</span>
+                            )}
                         </button>
                     ))}
                 </div>
