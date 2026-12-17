@@ -12,6 +12,8 @@
  * @module types/sessions
  */
 
+import type { IncomingLinkAction } from '../services/PreferencesService';
+
 /** What to do with an incoming external link */
 export type SessionDecision = 'new' | 'replace' | 'queue' | 'cancel';
 
@@ -37,7 +39,7 @@ export interface SessionRestore {
  */
 export type SessionRuntimeMessage =
     /** background -> content: an external YTM link arrived while this session is active */
-    | { type: 'SESSION_INCOMING_LINK'; url: string }
+    | { type: 'SESSION_INCOMING_LINK'; url: string; action?: IncomingLinkAction }
     /** content -> background: user's (or automatic) decision for a pending link */
     | { type: 'SESSION_DECISION'; url: string; decision: SessionDecision }
     /** background -> content: pause playback in this session */
@@ -57,7 +59,17 @@ export type SessionRuntimeMessage =
     /** content -> background: what this session is playing */
     | { type: 'SESSION_PLAYBACK'; playback: SessionPlayback }
     /** content -> background: content script ready; answered with { restore?: SessionRestore } */
-    | { type: 'SESSION_HELLO' };
+    | { type: 'SESSION_HELLO' }
+    /** content -> background: open extension options page */
+    | { type: 'OPEN_OPTIONS' }
+    /** content -> background: read current toggle-focus-mode keyboard shortcut */
+    | { type: 'GET_SHORTCUT' }
+    /** content -> background: open browser keyboard shortcuts page */
+    | { type: 'OPEN_SHORTCUTS' }
+    /** content -> background: promote current regular tab into a dedicated session window */
+    | { type: 'SESSION_PROMOTE'; url: string }
+    /** content -> background: pause playback in all other sessions */
+    | { type: 'SESSIONS_PAUSE_OTHERS' };
 
 export type SessionMessageType = SessionRuntimeMessage['type'];
 
@@ -70,6 +82,8 @@ export interface SessionSummary {
     isActive: boolean;
     /** Session of the tab that asked for the list */
     isSelf: boolean;
+    /** Whether audio is currently playing in this session tab */
+    isAudible?: boolean;
 }
 
 /** Pending confirmation shown to the user before consuming a link */

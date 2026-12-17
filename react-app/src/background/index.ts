@@ -277,12 +277,17 @@ const handleIncomingLink = async (url: string) => {
     return;
   }
 
+  const preferences = await loadPreferences();
   const tabId = tab.id;
-  const message: SessionRuntimeMessage = { type: "SESSION_INCOMING_LINK", url };
+  const message: SessionRuntimeMessage = {
+    type: "SESSION_INCOMING_LINK",
+    url,
+    action: preferences.incomingLinkAction,
+  };
   chrome.tabs.sendMessage(tabId, message, () => {
     if (chrome.runtime.lastError) {
-      if (tab.discarded) {
-        // Aba hibernada: abre nova janela de sessão sem destruir a fila da atual
+      if (tab.discarded || preferences.incomingLinkAction === "new") {
+        // Aba hibernada ou preferência explícita de nova sessão: abre nova janela sem destruir a fila atual
         void createSessionWindow(url);
         return;
       }
@@ -308,6 +313,7 @@ const listSessions = async (senderWindowId?: number): Promise<SessionSummary[]> 
     title: cleanTitle(tabs[index]?.title),
     isActive: windowId === active,
     isSelf: windowId === senderWindowId,
+    isAudible: Boolean(tabs[index]?.audible),
   }));
 };
 
@@ -380,6 +386,66 @@ chrome.runtime.onMessage.addListener((message: SessionRuntimeMessage | undefined
 
     case "SESSION_HELLO": {
       takeStartupRestore(sender.tab?.windowId).then(restore => sendResponse(restore ? { restore } : {}));
+      return true;
+    }
+
+    case "OPEN_OPTIONS": {
+      chrome.runtime.openOptionsPage?.();
+      sendResponse({ ok: true });
+      return;
+    }
+
+    case "GET_SHORTCUT": {
+      if (typeof chrome.commands?.getAll === "function") {
+        chrome.commands.getAll((commands) => {
+          const cmd = commands?.find((c) => c.name === "toggle-focus-mode");
+          sendResponse({ shortcut: cmd?.shortcut || "" });
+        });
+        return true;
+      }
+      sendResponse({ shortcut: "" });
+      return;
+    }
+
+    case "OPEN_SHORTCUTS": {
+      chrome.tabs.create?.({ url: "chrome://extensions/shortcuts" });
+      sendResponse({ ok: true });
+      return;
+    }
+
+    case "SESSION_PROMOTE": {
+      const targetUrl = typeof message.url === "string" && message.url ? message.url : DEFAULT_URL;
+      void createSessionWindow(targetUrl);
+      if (sender.tab?.id !== undefined) {
+        const senderTabId = sender.tab.id;
+        const pause: SessionRuntimeMessage = { type: "SESSION_PAUSE" };
+        chrome.tabs.sendMessage(senderTabId, pause, () => void chrome.runtime.lastError);
+
+        if (sender.tab.windowId !== undefined) {
+          chrome.tabs.query({ windowId: sender.tab.windowId }, (tabs) => {
+            if (!chrome.runtime.lastError && tabs && tabs.length > 1) {
+              chrome.tabs.remove(senderTabId, () => void chrome.runtime.lastError);
+            }
+          });
+        }
+      }
+      sendResponse({ ok: true });
+      return;
+    }
+
+    case "SESSIONS_PAUSE_OTHERS": {
+      const senderWindowId = sender.tab?.windowId;
+      pruneSessions().then(async (sessions) => {
+        const targets = sessions.filter((id) => id !== senderWindowId);
+        const tabs = await Promise.all(targets.map(getSessionTab));
+        const pause: SessionRuntimeMessage = { type: "SESSION_PAUSE" };
+        tabs.forEach((tab) => {
+          if (tab?.id !== undefined) {
+            chrome.tabs.sendMessage(tab.id, pause, () => void chrome.runtime.lastError);
+          }
+        });
+        sendResponse({ ok: true });
+      });
       return true;
     }
   }
@@ -484,10 +550,20 @@ chrome.runtime.onStartup.addListener(() => {
  * link era processado duas vezes (dois prompts / duas janelas).
  */
 const handlingTabs = new Set<number>();
+const consumedTabs = new Set<number>();
+
+const markTabConsumed = (tabId: number) => {
+  consumedTabs.add(tabId);
+  setTimeout(() => consumedTabs.delete(tabId), 5000);
+};
+
+chrome.tabs.onRemoved?.addListener((tabId) => {
+  consumedTabs.delete(tabId);
+});
 
 /** Aba do YTM fora de uma sessão: adota (se for sessão restaurada) ou redireciona */
 const handleYtmTab = async (tabId: number, windowId: number, url: string) => {
-  if (handlingTabs.has(tabId)) {
+  if (handlingTabs.has(tabId) || consumedTabs.has(tabId)) {
     return;
   }
   handlingTabs.add(tabId);
@@ -502,6 +578,7 @@ const handleYtmTab = async (tabId: number, windowId: number, url: string) => {
       return;
     }
 
+    markTabConsumed(tabId);
     chrome.tabs.remove(tabId, () => void chrome.runtime.lastError);
     await handleIncomingLink(url);
   } finally {

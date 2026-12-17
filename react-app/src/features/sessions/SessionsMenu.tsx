@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { sessionService } from '../../services/SessionService';
+import { getCurrentTrackUrl } from '../../services/ShareService';
 import { watchDom } from '../../services/DomWatcher';
 import type { SessionSummary } from '../../types/sessions';
 import { SELECTORS } from '../../constants';
+import { ensureHeaderToolsDock } from '../ytm-enhancements/headerDock';
+import { openSettingsModal } from '../settings/settingsModalEvents';
 import { useI18n } from '../../hooks/useI18n';
 import './sessions.css';
 
@@ -19,23 +22,25 @@ const SessionsMenu: React.FC = () => {
     const [target, setTarget] = useState<Element | null>(null);
     const [sessions, setSessions] = useState<SessionSummary[]>([]);
     const [open, setOpen] = useState(false);
-    const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+    const [position, setPosition] = useState<{ top: number; right: number } | null>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const ensureContainer = () => {
+            const dock = ensureHeaderToolsDock();
             const existing = document.getElementById(CONTAINER_ID);
-            if (existing?.isConnected) return;
+            if (existing?.isConnected) {
+                if (!dock || existing.parentElement === dock) return;
+                existing.remove();
+            }
 
             const container = document.createElement('div');
             container.id = CONTAINER_ID;
             container.className = 'sessions-menu-container';
 
-            // Ao lado dos botões de navegação, quando existirem
-            const navButtons = document.getElementById('btn-browser-nav-container');
-            if (navButtons?.isConnected && navButtons.parentElement) {
-                navButtons.insertAdjacentElement('afterend', container);
+            if (dock) {
+                dock.appendChild(container);
                 setTarget(container);
                 return;
             }
@@ -100,7 +105,10 @@ const SessionsMenu: React.FC = () => {
         if (!open) {
             const rect = buttonRef.current?.getBoundingClientRect();
             if (rect) {
-                setPosition({ top: rect.bottom + 8, left: rect.left });
+                setPosition({
+                    top: Math.round(rect.bottom + 10),
+                    right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+                });
             }
             refresh();
         }
@@ -122,6 +130,22 @@ const SessionsMenu: React.FC = () => {
     const createNew = () => {
         sessionService.createSession();
         setOpen(false);
+    };
+
+    const isInSession = sessions.some((s) => s.isSelf);
+    const hasOtherAudible = sessions.some((s) => !s.isSelf && s.isAudible);
+
+    const promoteCurrent = async () => {
+        setOpen(false);
+        const trackUrl = await getCurrentTrackUrl();
+        sessionService.promoteToSession(trackUrl || window.location.href);
+    };
+
+    const pauseOthers = () => {
+        sessionService.pauseOtherSessions();
+        setSessions((current) =>
+            current.map((s) => (s.isSelf ? s : { ...s, isAudible: false }))
+        );
     };
 
     const button = ReactDOM.createPortal(
@@ -156,13 +180,13 @@ const SessionsMenu: React.FC = () => {
                     className="sessions-popover"
                     role="menu"
                     aria-label={t('sessionsMenuAria')}
-                    style={{ top: position.top, left: position.left }}
+                    style={{ top: position.top, right: position.right }}
                 >
                     <div className="sessions-popover-header">{t('sessionsTitle')}</div>
                     {sessions.map(session => (
                         <div
                             key={session.windowId}
-                            className={`session-item${session.isSelf ? ' is-self' : ''}`}
+                            className={`session-item${session.isSelf ? ' is-self' : ''}${session.isAudible ? ' is-audible' : ''}`}
                         >
                             <button
                                 className="session-item-main"
@@ -174,6 +198,11 @@ const SessionsMenu: React.FC = () => {
                             >
                                 <span className="session-item-dot" aria-hidden="true" />
                                 <span className="session-item-title">{session.title}</span>
+                                {session.isAudible && (
+                                    <span className="session-item-audible">
+                                        {t('sessionPlayingBadge')}
+                                    </span>
+                                )}
                                 {session.isSelf && (
                                     <span className="session-item-current">
                                         {t('sessionCurrent')}
@@ -191,6 +220,32 @@ const SessionsMenu: React.FC = () => {
                             </button>
                         </div>
                     ))}
+                    {hasOtherAudible && (
+                        <button
+                            className="session-item-new"
+                            role="menuitem"
+                            aria-label={t('sessionsPauseOthersAria')}
+                            onClick={pauseOthers}
+                        >
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                            </svg>
+                            {t('sessionsPauseOthers')}
+                        </button>
+                    )}
+                    {!isInSession && (
+                        <button
+                            className="session-item-new session-item-promote"
+                            role="menuitem"
+                            aria-label={t('sessionPromoteAria')}
+                            onClick={() => void promoteCurrent()}
+                        >
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                                <path d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z" />
+                            </svg>
+                            {t('sessionPromote')}
+                        </button>
+                    )}
                     <button
                         className="session-item-new"
                         role="menuitem"
@@ -201,6 +256,20 @@ const SessionsMenu: React.FC = () => {
                             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
                         </svg>
                         {t('sessionNew')}
+                    </button>
+                    <button
+                        className="session-item-new session-item-options"
+                        role="menuitem"
+                        aria-label={t('openOptionsAria')}
+                        onClick={() => {
+                            setOpen(false);
+                            openSettingsModal('sessions');
+                        }}
+                    >
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                            <path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.26.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z" />
+                        </svg>
+                        {t('sessionsOpenOptions')}
                     </button>
                 </div>
             ),

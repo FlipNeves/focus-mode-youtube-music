@@ -135,7 +135,7 @@ describe('janelas restauradas e links', () => {
 
         expect(mock.sentMessages).toContainEqual({
             tabId: sessionTab,
-            message: { type: 'SESSION_INCOMING_LINK', url: `${YTM}watch?v=link` },
+            message: { type: 'SESSION_INCOMING_LINK', url: `${YTM}watch?v=link`, action: 'ask' },
         });
         expect([...mock.windows.values()].flatMap((w) => w.tabs).some((t) => t.id === linkTab)).toBe(false);
         expect(mock.local.ytmSessionWindows).toEqual([sessionId]);
@@ -148,6 +148,36 @@ describe('janelas restauradas e links', () => {
 
         const url = `${YTM}watch?v=link`;
         const { windowId, tabId } = mock.addWindow('normal', url);
+        mock.chrome.tabs.onUpdated.fire(tabId, { url }, { id: tabId, windowId, url });
+        await flush();
+
+        const prompts = mock.sentMessages.filter((m) => m.tabId === sessionTab && m.message.type === 'SESSION_INCOMING_LINK');
+        expect(prompts).toHaveLength(1);
+    });
+
+    it('envia incomingLinkAction configurado em fmpPreferences junto ao SESSION_INCOMING_LINK', async () => {
+        const mock = await loadBackground({ fmpPreferences: { incomingLinkAction: 'queue' } });
+        const { tabId: sessionTab } = mock.addWindow('popup', YTM);
+        await flush();
+
+        mock.addWindow('normal', `${YTM}watch?v=autoqueue`);
+        await flush();
+
+        expect(mock.sentMessages).toContainEqual({
+            tabId: sessionTab,
+            message: { type: 'SESSION_INCOMING_LINK', url: `${YTM}watch?v=autoqueue`, action: 'queue' },
+        });
+    });
+
+    it('ignora onUpdated tardio na mesma aba após ela já ter sido redirecionada', async () => {
+        const mock = await loadBackground();
+        const { tabId: sessionTab } = mock.addWindow('popup', YTM);
+        await flush();
+
+        const url = `${YTM}watch?v=late`;
+        const { windowId, tabId } = mock.addWindow('normal', url);
+        await flush();
+
         mock.chrome.tabs.onUpdated.fire(tabId, { url }, { id: tabId, windowId, url });
         await flush();
 
@@ -217,5 +247,67 @@ describe('atalho e avisos', () => {
         await sendRuntimeMessage(mock, { type: 'SESSION_PLAYBACK', playback: PLAYBACK }, { tab: { id: tabId, windowId } });
 
         expect(mock.local.ytmLastPlayback).toMatchObject(PLAYBACK);
+    });
+
+    it('abre a página de opções quando recebe OPEN_OPTIONS', async () => {
+        const mock = await loadBackground();
+        const { windowId, tabId } = mock.addWindow('popup', YTM);
+        await flush();
+
+        const response = await sendRuntimeMessage(mock, { type: 'OPEN_OPTIONS' }, { tab: { id: tabId, windowId } });
+
+        expect(response).toEqual({ ok: true });
+        expect(mock.optionsOpenedCount).toBe(1);
+    });
+
+    it('retorna o atalho atual em GET_SHORTCUT e abre atalhos em OPEN_SHORTCUTS', async () => {
+        const mock = await loadBackground();
+        const { windowId, tabId } = mock.addWindow('popup', YTM);
+        await flush();
+
+        const shortcutRes = await sendRuntimeMessage(mock, { type: 'GET_SHORTCUT' }, { tab: { id: tabId, windowId } });
+        expect(shortcutRes).toEqual({ shortcut: 'Alt+Shift+F' });
+
+        const openRes = await sendRuntimeMessage(mock, { type: 'OPEN_SHORTCUTS' }, { tab: { id: tabId, windowId } });
+        expect(openRes).toEqual({ ok: true });
+        expect(mock.createdTabs).toEqual(['chrome://extensions/shortcuts']);
+    });
+
+    it('promove uma aba normal para janela de sessão dedicada sem fechar janela única', async () => {
+        const mock = await loadBackground();
+        const { windowId, tabId } = mock.addWindow('normal', `${YTM}watch?v=solo`);
+        await flush();
+
+        const response = await sendRuntimeMessage(
+            mock,
+            { type: 'SESSION_PROMOTE', url: `${YTM}watch?v=solo` },
+            { tab: { id: tabId, windowId } }
+        );
+
+        expect(response).toEqual({ ok: true });
+        expect(mock.createdWindows).toEqual([
+            expect.objectContaining({ type: 'popup', url: `${YTM}watch?v=solo` }),
+        ]);
+        expect(mock.sentMessages).toContainEqual({ tabId, message: { type: 'SESSION_PAUSE' } });
+        expect(mock.windows.get(windowId)?.tabs).toHaveLength(1);
+    });
+
+    it('informa isAudible em SESSIONS_GET e pausa outras sessões em SESSIONS_PAUSE_OTHERS', async () => {
+        const mock = await loadBackground();
+        const { windowId: w1, tabId: t1 } = mock.addWindow('popup', `${YTM}watch?v=one`);
+        const { windowId: w2, tabId: t2 } = mock.addWindow('popup', `${YTM}watch?v=two`);
+        await flush();
+
+        mock.windows.get(w2)!.tabs[0].audible = true;
+
+        const list = await sendRuntimeMessage(mock, { type: 'SESSIONS_GET' }, { tab: { id: t1, windowId: w1 } }) as {
+            sessions: { windowId: number; isAudible?: boolean }[];
+        };
+        expect(list.sessions.find((s) => s.windowId === w2)?.isAudible).toBe(true);
+        expect(list.sessions.find((s) => s.windowId === w1)?.isAudible).toBe(false);
+
+        await sendRuntimeMessage(mock, { type: 'SESSIONS_PAUSE_OTHERS' }, { tab: { id: t1, windowId: w1 } });
+        expect(mock.sentMessages).toContainEqual({ tabId: t2, message: { type: 'SESSION_PAUSE' } });
+        expect(mock.sentMessages).not.toContainEqual({ tabId: t1, message: { type: 'SESSION_PAUSE' } });
     });
 });

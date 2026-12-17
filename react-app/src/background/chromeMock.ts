@@ -26,6 +26,7 @@ export interface MockTab {
     active: boolean;
     title?: string;
     discarded?: boolean;
+    audible?: boolean;
 }
 
 export interface MockWindow {
@@ -43,12 +44,17 @@ export const createChromeMock = (initialLocal: Record<string, unknown> = {}) => 
     const sentMessages: { tabId: number; message: any }[] = [];
     const removedWindows: number[] = [];
     const createdWindows: { id: number; url: string; type: string }[] = [];
+    const createdTabs: string[] = [];
+    let optionsOpenedCount = 0;
 
     const runtime = {
         id: 'test-extension',
         lastError: undefined as { message: string } | undefined,
         onMessage: createEvent(),
         onStartup: createEvent(),
+        openOptionsPage: () => {
+            optionsOpenedCount++;
+        },
     };
 
     /** Chama o callback com runtime.lastError preenchido, como o Chrome faz */
@@ -150,6 +156,10 @@ export const createChromeMock = (initialLocal: Record<string, unknown> = {}) => 
                 const tab = allTabs().find((t) => t.id === tabId);
                 if (tab) tab.url = properties.url;
             },
+            create: (options: { url: string }, callback?: Listener) => {
+                createdTabs.push(options.url);
+                callback?.({ url: options.url });
+            },
             remove: (tabId: number, callback?: Listener) => {
                 for (const window of windows.values()) {
                     window.tabs = window.tabs.filter((tab) => tab.id !== tabId);
@@ -164,8 +174,24 @@ export const createChromeMock = (initialLocal: Record<string, unknown> = {}) => 
             onUpdated: createEvent(),
         },
         action: { onClicked: createEvent() },
-        commands: { onCommand: createEvent() },
+        commands: {
+            onCommand: createEvent(),
+            getAll: (callback: Listener) => {
+                callback([{ name: 'toggle-focus-mode', shortcut: 'Alt+Shift+F' }]);
+            },
+        },
     };
 
-    return { chrome, local, session, windows, sentMessages, removedWindows, createdWindows, addWindow };
+    return {
+        chrome,
+        local,
+        session,
+        windows,
+        sentMessages,
+        removedWindows,
+        createdWindows,
+        createdTabs,
+        get optionsOpenedCount() { return optionsOpenedCount; },
+        addWindow,
+    };
 };

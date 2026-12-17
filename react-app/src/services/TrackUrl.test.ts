@@ -39,6 +39,12 @@ describe('getQueueTarget', () => {
         expect(getQueueTarget('https://music.youtube.com/playlist?list=PL123')).toEqual({ playlistId: 'PL123' });
     });
 
+    it('aceita barra final em /watch/ e /playlist/', () => {
+        expect(getVideoIdFromUrl('https://music.youtube.com/watch/?v=abc')).toBe('abc');
+        expect(getQueueTarget('https://music.youtube.com/watch/?v=abc')).toEqual({ videoId: 'abc' });
+        expect(getQueueTarget('https://music.youtube.com/playlist/?list=PL123')).toEqual({ playlistId: 'PL123' });
+    });
+
     it('não enfileira páginas de álbum, artista ou busca', () => {
         expect(getQueueTarget('https://music.youtube.com/browse/MPREb_123')).toBeNull();
         expect(getQueueTarget('https://music.youtube.com/channel/UC123')).toBeNull();

@@ -10,95 +10,253 @@
 .session-prompt-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(4px);
-    z-index: 100000; /* acima do #focus-overlay (9999) e do modo vídeo (10000) */
+    background: rgba(5, 6, 12, 0.72);
+    backdrop-filter: blur(12px);
+    z-index: 100025;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--ytm-focus-font-family);
-    animation: sessionFadeIn 0.15s ease-out;
+    padding: 20px;
+    box-sizing: border-box;
+    font-family: 'Roboto', 'Arial', sans-serif;
+    animation: sessionFadeIn 0.16s ease-out;
 }
 
 .session-prompt {
-    background: rgba(28, 28, 30, 0.95);
-    border: 1px solid var(--ytm-focus-border, rgba(255, 255, 255, 0.08));
-    border-radius: var(--ytm-focus-radius, 16px);
-    padding: 28px;
-    width: min(460px, calc(100vw - 48px));
+    background:
+        radial-gradient(circle at 12% 0%, rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.16), transparent 58%),
+        var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.94));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13));
+    border-radius: 22px;
+    padding: 24px;
+    width: min(460px, calc(100vw - 40px));
     color: var(--ytm-focus-primary, #fff);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(20px);
+    box-shadow:
+        var(--fmp-panel-shadow, 0 24px 64px rgba(0, 0, 0, 0.56)),
+        0 0 36px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.12);
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    box-sizing: border-box;
+    animation: sessionModalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sessionModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.session-prompt-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.session-prompt-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.16);
+    border: 1px solid rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.34);
+    color: var(--ytm-focus-accent, #ff4d5e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
 .session-prompt-title {
-    margin: 0 0 12px;
-    font-size: 20px;
-    font-weight: 600;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
     line-height: 1.3;
+    color: #ffffff;
+}
+
+.session-prompt-close {
+    width: 32px;
+    height: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 19px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.session-prompt-close:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: var(--fmp-surface-border-hover, rgba(255, 255, 255, 0.28));
+    color: #ffffff;
+}
+
+.session-prompt-track {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.session-prompt-track-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #35d07f;
+    box-shadow: 0 0 0 3px rgba(53, 208, 127, 0.22);
+    flex-shrink: 0;
+}
+
+.session-prompt-track-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.session-prompt-track-info strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.session-prompt-track-info span {
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.62);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.session-prompt-track-badge {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #35d07f;
+    background: rgba(53, 208, 127, 0.12);
+    border: 1px solid rgba(53, 208, 127, 0.28);
+    border-radius: 999px;
+    padding: 3px 8px;
 }
 
 .session-prompt-desc {
-    margin: 0 0 24px;
-    font-size: 16px;
-    line-height: 1.55;
-    color: var(--ytm-focus-secondary, rgba(255, 255, 255, 0.72));
-}
-
-.session-prompt-desc strong {
-    color: var(--ytm-focus-primary, #fff);
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.72);
 }
 
 .session-prompt-actions {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
 }
 
 .session-btn {
-    border: 1px solid var(--ytm-focus-border, rgba(255, 255, 255, 0.08));
-    border-radius: var(--ytm-focus-radius-sm, 12px);
-    background: var(--ytm-focus-surface, rgba(255, 255, 255, 0.06));
-    color: var(--ytm-focus-primary, #fff);
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    text-align: left;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.045);
+    color: rgba(255, 255, 255, 0.94);
     font-family: inherit;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
-    padding: 13px 16px;
+    padding: 12px 15px;
     cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.session-btn svg {
+    flex-shrink: 0;
+    opacity: 0.85;
 }
 
 .session-btn:hover {
-    background: var(--ytm-focus-surface-hover, rgba(255, 255, 255, 0.12));
-    border-color: var(--ytm-focus-border-hover, rgba(255, 255, 255, 0.2));
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--fmp-surface-border-hover, rgba(255, 255, 255, 0.22));
+    transform: translateY(-1px);
 }
 
-.session-btn:focus-visible {
-    outline: 2px solid var(--fmp-brand);
+.session-btn:focus-visible,
+.session-prompt-close:focus-visible {
+    outline: 2px solid var(--ytm-focus-accent, #ff4d5e);
     outline-offset: 2px;
 }
 
 .session-btn-primary {
-    background: var(--fmp-brand);
-    color: var(--fmp-on-brand);
-    border-color: transparent;
+    background: linear-gradient(
+        135deg,
+        rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.34),
+        rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.2)
+    );
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.58);
+    box-shadow: 0 8px 24px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.18);
+    color: #ffffff;
     font-weight: 600;
 }
 
+.session-btn-primary svg {
+    opacity: 1;
+}
+
 .session-btn-primary:hover {
-    background: var(--fmp-brand-strong);
-    border-color: transparent;
+    background: linear-gradient(
+        135deg,
+        rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.46),
+        rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.28)
+    );
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.78);
 }
 
 .session-btn-ghost {
+    justify-content: center;
+    border-radius: 999px;
+    margin-top: 2px;
     background: transparent;
     border-color: transparent;
-    color: var(--ytm-focus-secondary, rgba(255, 255, 255, 0.72));
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .session-btn-ghost:hover {
-    background: var(--ytm-focus-surface, rgba(255, 255, 255, 0.06));
-    color: var(--ytm-focus-primary, #fff);
+    background: rgba(255, 255, 255, 0.07);
+    border-color: transparent;
+    color: #ffffff;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .session-prompt-backdrop,
+    .session-prompt,
+    .session-btn,
+    .session-prompt-close {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }
 }
 
 @keyframes sessionFadeIn {
@@ -111,6 +269,7 @@
 .sessions-menu-container {
     display: flex;
     align-items: center;
+    order: 2;
 }
 
 .sessions-menu-btn {
@@ -138,14 +297,14 @@
     z-index: 100001;
     min-width: 280px;
     max-width: 380px;
-    background: rgba(28, 28, 30, 0.97);
-    border: 1px solid var(--ytm-focus-border, rgba(255, 255, 255, 0.08));
-    border-radius: var(--ytm-focus-radius-sm, 12px);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.92));
+    border: 1px solid var(--fmp-surface-border, rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.24));
+    border-radius: 18px;
+    box-shadow: var(--fmp-panel-shadow, 0 18px 48px rgba(0, 0, 0, 0.58));
     padding: 8px;
     font-family: var(--ytm-focus-font-family);
     color: var(--ytm-focus-primary, #fff);
-    backdrop-filter: blur(20px);
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
     animation: sessionFadeIn 0.12s ease-out;
 }
 
@@ -202,6 +361,22 @@
 
 .session-item.is-self .session-item-dot {
     background: var(--fmp-brand);
+}
+
+.session-item.is-audible .session-item-dot {
+    background: #35d07f;
+    box-shadow: 0 0 0 3px rgba(53, 208, 127, 0.22);
+}
+
+.session-item-audible {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #35d07f;
+    background: rgba(53, 208, 127, 0.12);
+    border: 1px solid rgba(53, 208, 127, 0.28);
+    border-radius: 999px;
+    padding: 2px 7px;
 }
 
 .session-item-title {
@@ -270,17 +445,20 @@
 .session-notice {
     position: fixed;
     left: 50%;
-    bottom: 96px; /* acima da player bar do YTM */
+    bottom: 98px; /* acima da player bar do YTM */
     transform: translateX(-50%);
     z-index: 100000;
     max-width: min(480px, calc(100vw - 32px));
     padding: 12px 18px;
-    border-radius: var(--ytm-focus-radius-sm, 12px);
-    background: rgba(28, 28, 30, 0.96);
-    border: 1px solid color-mix(in srgb, var(--fmp-brand) 40%, transparent);
+    border-radius: 14px;
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.92));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13));
     color: var(--ytm-focus-primary, #fff);
     font-family: var(--ytm-focus-font-family);
     font-size: 15px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    box-shadow:
+        var(--fmp-panel-shadow, 0 18px 48px rgba(0, 0, 0, 0.52)),
+        0 0 24px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.14);
     animation: sessionFadeIn 0.15s ease-out;
 }

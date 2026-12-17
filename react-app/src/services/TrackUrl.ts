@@ -11,7 +11,8 @@ const TRACK_URL_BASE = 'https://music.youtube.com/watch';
 export const getVideoIdFromUrl = (url: string): string | null => {
     try {
         const parsed = new URL(url);
-        if (!parsed.pathname.endsWith('/watch')) return null;
+        const pathname = parsed.pathname.replace(/\/+$/, '');
+        if (!pathname.endsWith('/watch')) return null;
         return parsed.searchParams.get('v') || null;
     } catch {
         return null;
@@ -28,10 +29,11 @@ export type QueueTarget = { videoId: string } | { playlistId: string };
 export const getQueueTarget = (url: string): QueueTarget | null => {
     try {
         const parsed = new URL(url);
-        const videoId = parsed.pathname.endsWith('/watch') ? parsed.searchParams.get('v') : null;
+        const pathname = parsed.pathname.replace(/\/+$/, '');
+        const videoId = pathname.endsWith('/watch') ? parsed.searchParams.get('v') : null;
         if (videoId) return { videoId };
 
-        const playlistId = parsed.pathname.endsWith('/playlist') ? parsed.searchParams.get('list') : null;
+        const playlistId = pathname.endsWith('/playlist') ? parsed.searchParams.get('list') : null;
         return playlistId ? { playlistId } : null;
     } catch {
         return null;

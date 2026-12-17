@@ -24,6 +24,12 @@ import type {
 } from '../types/sessions';
 import { SELECTORS } from '../constants';
 import { t } from '../i18n';
+import {
+    getCurrentPreferences,
+    isValidIncomingLinkAction,
+    loadPreferences,
+    type IncomingLinkAction,
+} from './PreferencesService';
 import { onPlayerState, playNext, seekTo, type PlayerSnapshot } from './YTMBridge';
 import { getQueueTarget } from './TrackUrl';
 
@@ -38,6 +44,9 @@ const RESTORE_TIMEOUT_MS = 30_000;
 
 /** Janela pós-restauração para segurar o autoplay tardio do YTM */
 const AUTOPLAY_GUARD_MS = 3000;
+
+/** Janela post-entrega para ignorar disparos duplicados do mesmo link */
+const INCOMING_LINK_DEDUPE_MS = 1500;
 
 const hasRuntime = (): boolean => {
     try {
@@ -55,6 +64,7 @@ class SessionService {
     private pendingRequest: SessionPromptRequest | null = null;
     private initialized = false;
     private lastReport: { videoId: string; at: number } | null = null;
+    private lastIncomingLink: { url: string; at: number } | null = null;
     /**
      * Contexto de extensão invalidado (a extensão foi recarregada e este
      * content script ficou órfão): para de falar com o background para não
@@ -71,7 +81,7 @@ class SessionService {
             switch (message?.type) {
                 case 'SESSION_INCOMING_LINK':
                     if (typeof message.url === 'string') {
-                        this.handleIncomingLink(message.url);
+                        void this.handleIncomingLink(message.url, message.action);
                     }
                     sendResponse({ handled: true });
                     return;
@@ -166,10 +176,81 @@ class SessionService {
         this.send({ type: 'SESSION_NEW' });
     }
 
-    private handleIncomingLink(url: string): void {
+    openOptions(): void {
+        this.send({ type: 'OPEN_OPTIONS' });
+    }
+
+    getFocusShortcut(): Promise<string> {
+        return new Promise((resolve) => {
+            if (this.dead) {
+                resolve('');
+                return;
+            }
+            try {
+                const message: SessionRuntimeMessage = { type: 'GET_SHORTCUT' };
+                chrome.runtime.sendMessage(message, (response) => {
+                    if (chrome.runtime.lastError || !response) {
+                        resolve('');
+                    } else {
+                        resolve(typeof response.shortcut === 'string' ? response.shortcut : '');
+                    }
+                });
+            } catch {
+                this.dead = true;
+                resolve('');
+            }
+        });
+    }
+
+    openShortcutsPage(): void {
+        this.send({ type: 'OPEN_SHORTCUTS' });
+    }
+
+    promoteToSession(url: string): void {
+        this.send({ type: 'SESSION_PROMOTE', url });
+    }
+
+    pauseOtherSessions(): void {
+        this.send({ type: 'SESSIONS_PAUSE_OTHERS' });
+    }
+
+    private async handleIncomingLink(url: string, actionHint?: IncomingLinkAction): Promise<void> {
+        const now = Date.now();
+        if (this.lastIncomingLink?.url === url && now - this.lastIncomingLink.at < INCOMING_LINK_DEDUPE_MS) {
+            return;
+        }
+        this.lastIncomingLink = { url, at: now };
+
         if (!this.isPlaying()) {
             // Nada tocando: nada a perder, mantém o comportamento antigo
             this.sendDecision(url, 'replace');
+            return;
+        }
+
+        const stored = await loadPreferences();
+        const action: IncomingLinkAction =
+            stored.incomingLinkAction !== 'ask'
+                ? stored.incomingLinkAction
+                : (actionHint && isValidIncomingLinkAction(actionHint)
+                    ? actionHint
+                    : getCurrentPreferences().incomingLinkAction);
+
+        const canQueue = getQueueTarget(url) !== null;
+
+        if (action === 'queue' && canQueue) {
+            if (this.pendingRequest) {
+                this.pendingRequest = null;
+                this.notify();
+            }
+            await this.queueNext(url);
+            return;
+        }
+        if (action === 'new' || action === 'replace') {
+            if (this.pendingRequest) {
+                this.pendingRequest = null;
+                this.notify();
+            }
+            this.sendDecision(url, action);
             return;
         }
 
@@ -179,7 +260,7 @@ class SessionService {
                 || t('defaultTitle'),
             artist: document.querySelector(SELECTORS.ARTIST)?.textContent?.split('•')[0].trim()
                 || t('defaultArtist'),
-            canQueue: getQueueTarget(url) !== null,
+            canQueue,
         };
         this.notify();
     }
