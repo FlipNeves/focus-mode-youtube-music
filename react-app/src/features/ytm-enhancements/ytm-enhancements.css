@@ -1,0 +1,551 @@
+/* ===========================================
+   Whole-YTM Page Fluidity Enhancements
+   =========================================== */
+
+/* ---- Filtro local em playlists ---- */
+
+.fmp-playlist-filter-host {
+    margin: 0 0 14px;
+}
+
+.fmp-playlist-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 480px;
+    padding: 9px 14px;
+    border-radius: 14px;
+    background: var(--fmp-surface-chrome-bg, rgba(14, 15, 23, 0.66));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.12));
+    box-shadow: var(--fmp-surface-shadow, 0 10px 30px rgba(0, 0, 0, 0.38));
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    font-family: 'Roboto', 'Arial', sans-serif;
+}
+
+.fmp-playlist-filter-bar:focus-within {
+    border-color: var(--fmp-surface-border-hover, var(--ytm-focus-accent, #ff4d5e));
+}
+
+.fmp-playlist-filter-bar svg {
+    width: 18px;
+    height: 18px;
+    fill: rgba(255, 255, 255, 0.65);
+    flex-shrink: 0;
+}
+
+.fmp-playlist-filter-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.fmp-playlist-filter-input::placeholder {
+    color: rgba(255, 255, 255, 0.52);
+}
+
+.fmp-playlist-filter-count {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.6);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.fmp-playlist-filter-clear {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    padding: 0;
+}
+
+.fmp-playlist-filter-clear:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.fmp-filter-hidden {
+    display: none !important;
+}
+
+/* ---- Botão "+" Tocar a seguir em 1 clique nas linhas e cards ---- */
+
+ytmusic-responsive-list-item-renderer[data-fmp-quick-queue="true"] {
+    position: relative !important;
+}
+
+.fmp-quick-queue-btn {
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 50%;
+    background: rgba(16, 16, 24, 0.85);
+    backdrop-filter: blur(12px);
+    color: rgba(255, 255, 255, 0.9);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    transition: opacity 0.14s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    flex-shrink: 0;
+}
+
+.fmp-quick-queue-btn.fmp-row-queue-btn {
+    position: absolute;
+    right: 44px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 4;
+}
+
+.fmp-quick-queue-btn.fmp-row-queue-btn.fmp-row-queue-btn-inline {
+    position: static;
+    top: auto;
+    right: auto;
+    transform: none;
+    margin-left: 8px;
+    margin-right: 4px;
+    flex-shrink: 0;
+    z-index: 4;
+}
+
+.fmp-quick-queue-btn.fmp-card-queue-btn {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    z-index: 6;
+}
+
+ytmusic-responsive-list-item-renderer:hover .fmp-row-queue-btn,
+ytmusic-responsive-list-item-renderer:focus-within .fmp-row-queue-btn,
+ytmusic-two-row-item-renderer:hover .fmp-card-queue-btn,
+ytmusic-two-row-item-renderer:focus-within .fmp-card-queue-btn,
+.fmp-quick-queue-btn[data-state="added"] {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.fmp-quick-queue-btn:hover {
+    background: rgba(24, 24, 34, 0.95);
+    border-color: var(--ytm-focus-accent, #ff4d5e);
+    color: #fff;
+}
+
+.fmp-quick-queue-btn.fmp-row-queue-btn:hover {
+    transform: translateY(-50%) scale(1.06);
+}
+
+.fmp-quick-queue-btn.fmp-row-queue-btn.fmp-row-queue-btn-inline:hover {
+    transform: scale(1.06);
+}
+
+.fmp-quick-queue-btn.fmp-card-queue-btn:hover {
+    transform: scale(1.08);
+}
+
+.fmp-quick-queue-btn[data-state="added"] {
+    background: color-mix(in srgb, var(--ytm-focus-accent, #ff4d5e) 28%, rgba(16, 16, 24, 0.92));
+    border-color: var(--ytm-focus-accent, #ff4d5e);
+    color: var(--ytm-focus-accent, #ff4d5e);
+}
+
+.fmp-quick-queue-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: currentColor;
+    pointer-events: none;
+}
+
+/* ---- Botão PiP na player bar ---- */
+
+#btn-pip-mode {
+    background: transparent;
+    border: none;
+    color: var(--ytmusic-text-secondary);
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 50%;
+    transition: background 0.3s, color 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#btn-pip-mode:hover,
+#btn-pip-mode.active {
+    background: color-mix(in srgb, var(--fmp-brand) 14%, transparent);
+    color: var(--fmp-brand-text);
+}
+
+#btn-pip-mode:focus-visible {
+    outline: 2px solid var(--fmp-brand);
+    outline-offset: 2px;
+}
+
+#btn-pip-mode svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+}
+
+/* ---- Botão situacional "Categorias" na Home ---- */
+
+ytmusic-chip-cloud-renderer.fmp-native-chips-proxied {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.fmp-category-picker-host {
+    display: flex;
+    align-items: center;
+    width: var(--ytmusic-content-width, calc(100% - 64px));
+    max-width: 100%;
+    margin: 0 auto 16px;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.fmp-category-bar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: 'Roboto', 'Arial', sans-serif;
+}
+
+.fmp-category-trigger,
+.fmp-category-active-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--fmp-surface-chrome-bg, rgba(14, 15, 23, 0.66));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.12));
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    box-shadow: var(--fmp-surface-shadow, 0 10px 30px rgba(0, 0, 0, 0.38));
+    color: rgba(255, 255, 255, 0.92);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.fmp-category-trigger:hover {
+    background: rgba(24, 24, 34, 0.88);
+    border-color: var(--fmp-surface-border-hover, rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.45));
+    color: #fff;
+}
+
+.fmp-category-trigger.active,
+.fmp-category-active-pill {
+    background: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.18);
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.48);
+    color: #fff;
+}
+
+.fmp-category-active-pill:hover {
+    background: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.28);
+}
+
+.fmp-category-active-close {
+    font-size: 15px;
+    line-height: 1;
+    opacity: 0.85;
+}
+
+.fmp-category-chevron {
+    transition: transform 0.16s ease;
+    opacity: 0.78;
+}
+
+.fmp-category-chevron.open {
+    transform: rotate(180deg);
+}
+
+.fmp-category-popover {
+    position: fixed;
+    z-index: 100001;
+    width: 308px;
+    max-width: calc(100vw - 24px);
+    max-height: min(440px, calc(100vh - 120px));
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.88));
+    border: 1px solid var(--fmp-surface-border, rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.24));
+    box-shadow: var(--fmp-panel-shadow, 0 22px 56px rgba(0, 0, 0, 0.46));
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    color: #fff;
+    font-family: 'Roboto', 'Arial', sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    animation: fmpPopoverFadeIn 0.14s ease-out;
+}
+
+.fmp-category-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.fmp-category-popover-title {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fmp-category-manage-btn,
+.fmp-category-reset-btn {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 4px 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.88);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.fmp-category-manage-btn:hover,
+.fmp-category-reset-btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+}
+
+.fmp-category-manage-btn.active {
+    background: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.22);
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.45);
+    color: #fff;
+}
+
+.fmp-category-chips-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.fmp-category-chip-btn {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 7px 12px;
+    background: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.88);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.fmp-category-chip-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.42);
+    color: #fff;
+}
+
+.fmp-category-chip-btn.active {
+    background: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.24);
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.65);
+    color: #fff;
+    font-weight: 600;
+}
+
+.fmp-category-config-hint {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.68);
+}
+
+.fmp-category-config-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    max-height: 260px;
+    padding-right: 2px;
+}
+
+.fmp-category-empty {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+    padding: 4px 0;
+}
+
+.fmp-category-empty-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ---- Modal de confirmação ao recarregar (F5 / Ctrl+R) ---- */
+
+.fmp-reload-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100025;
+    background: rgba(5, 6, 12, 0.72);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    font-family: 'Roboto', 'Arial', sans-serif;
+    animation: fmpPopoverFadeIn 0.16s ease-out;
+}
+
+.fmp-reload-modal {
+    width: min(440px, 100%);
+    padding: 26px;
+    border-radius: 22px;
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.92));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13));
+    box-shadow:
+        var(--fmp-panel-shadow, 0 24px 64px rgba(0, 0, 0, 0.56)),
+        0 0 36px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.14);
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    color: #ffffff;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: fmpReloadModalIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fmpReloadModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.fmp-reload-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.16);
+    border: 1px solid rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.34);
+    color: var(--ytm-focus-accent, #ff4d5e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.fmp-reload-title {
+    margin: 2px 0 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+}
+
+.fmp-reload-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.fmp-reload-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.fmp-reload-btn {
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.fmp-reload-btn:focus-visible {
+    outline: 2px solid var(--ytm-focus-accent, #ff4d5e);
+    outline-offset: 2px;
+}
+
+.fmp-reload-btn.ghost {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.fmp-reload-btn.ghost:hover {
+    background: rgba(255, 255, 255, 0.13);
+    color: #ffffff;
+}
+
+.fmp-reload-btn.primary {
+    background: linear-gradient(
+        135deg,
+        rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.36),
+        rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.22)
+    );
+    border: 1px solid rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.62);
+    box-shadow: 0 8px 24px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.18);
+    color: #ffffff;
+}
+
+.fmp-reload-btn.primary:hover {
+    background: linear-gradient(
+        135deg,
+        rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.48),
+        rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.3)
+    );
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.8);
+    transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fmp-reload-modal-backdrop,
+    .fmp-reload-modal,
+    .fmp-reload-btn {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }
+}
