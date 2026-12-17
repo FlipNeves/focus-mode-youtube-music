@@ -1,11 +1,12 @@
 {
   "name": "react-app",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "build": "tsc -b && vite build && vite build --config vite.content.config.ts",
     "build:firefox": "npm run build && node scripts/build-firefox.mjs",
+    "package:edge": "npm run build && node scripts/package-edge.mjs",
     "lint": "eslint .",
     "test": "vitest run"
   },

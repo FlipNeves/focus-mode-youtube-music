@@ -1,0 +1,14 @@
+{
+    "extName": {
+        "message": "Aura for YouTube Music — 主题与专注模式"
+    },
+    "extDescription": {
+        "message": "将 YouTube Music 升级为静谧优雅的播放器：封面动态主题、全屏专注模式、同步歌词、画中画与多会话播放队列。"
+    },
+    "actionTitle": {
+        "message": "打开 YouTube Music"
+    },
+    "toggleFocusCommand": {
+        "message": "开启/关闭专注模式"
+    }
+}

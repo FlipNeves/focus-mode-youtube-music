@@ -1,8 +1,8 @@
-# Privacy Policy — Focus Mode for YouTube Music
+# Privacy Policy — Aura for YouTube Music
 
-_Last updated: October 16, 2026_
+_Last updated: December 16, 2026_
 
-Focus Mode for YouTube Music is a browser extension that adds a full-screen player, synced lyrics and listening sessions to YouTube Music (`music.youtube.com`). It has no account, no analytics, no ads and no server of its own.
+Aura for YouTube Music (formerly Focus Mode for YouTube Music) is a browser extension that adds a smoked-glass redesign, full-screen focus mode, synced lyrics, Picture-in-Picture mini-player, and listening sessions to YouTube Music (`music.youtube.com`). It has no account, no analytics, no ads and no server of its own.
 
 ## What the extension accesses
 
@@ -13,8 +13,9 @@ Focus Mode for YouTube Music is a browser extension that adds a full-screen play
 
 Stored locally in your browser (`chrome.storage`), never sent anywhere:
 
-- Your preferences from the options page.
-- The IDs of your session windows.
+- Your preferences from the settings modal and options page.
+- Your pinned playlists, hidden Home categories, and per-track lyrics timing offsets.
+- The IDs of your session windows and whether you dismissed the optional store rating prompt.
 - The last track and playlist that were playing (video ID, playlist ID and position), used to reopen your session when the browser starts.
 
 This data is deleted when you uninstall the extension.
@@ -31,11 +32,11 @@ Questions or requests: open an issue at <https://github.com/FlipNeves/focus-mode
 
 ---
 
-# Política de Privacidade — Focus Mode for YouTube Music
+# Política de Privacidade — Aura for YouTube Music
 
-_Última atualização: 16 de outubro de 2026_
+_Última atualização: 16 de dezembro de 2026_
 
-O Focus Mode for YouTube Music é uma extensão de navegador que adiciona um player em tela cheia, letras sincronizadas e sessões de audição ao YouTube Music (`music.youtube.com`). Ela não tem conta, análise de uso, anúncios nem servidor próprio.
+O Aura for YouTube Music (antigo Focus Mode for YouTube Music) é uma extensão de navegador que traz visual em vidro fumê, player em tela cheia, letras sincronizadas, mini-player Picture-in-Picture e sessões de audição ao YouTube Music (`music.youtube.com`). Ela não tem conta, análise de uso, anúncios nem servidor próprio.
 
 ## O que a extensão acessa
 
@@ -46,8 +47,9 @@ O Focus Mode for YouTube Music é uma extensão de navegador que adiciona um pla
 
 Guardado localmente no navegador (`chrome.storage`), sem envio para lugar nenhum:
 
-- Suas preferências da página de opções.
-- Os identificadores das janelas de sessão.
+- Suas preferências do modal de configurações e da página de opções.
+- Suas playlists fixadas, categorias ocultadas no Início e ajustes manuais de sincronia de letra por música.
+- Os identificadores das janelas de sessão e a indicação de dispensa do convite opcional de avaliação na loja.
 - A última música e playlist tocadas (ID do vídeo, ID da playlist e posição), para reabrir a sessão quando o navegador inicia.
 
 Esses dados são apagados ao desinstalar a extensão.

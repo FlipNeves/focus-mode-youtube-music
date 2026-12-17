@@ -1,0 +1,14 @@
+{
+    "extName": {
+        "message": "Aura for YouTube Music — Tema y Modo Enfoque"
+    },
+    "extDescription": {
+        "message": "Transforma YouTube Music en un reproductor cómodo y elegante: tema dinámico, modo enfoque en pantalla completa, letras y sesiones."
+    },
+    "actionTitle": {
+        "message": "Abrir YouTube Music"
+    },
+    "toggleFocusCommand": {
+        "message": "Abrir/cerrar el modo enfoque"
+    }
+}

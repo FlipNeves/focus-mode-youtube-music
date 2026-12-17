@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "__MSG_extName__",
-    "version": "1.2.0",
+    "version": "2.1.0",
     "description": "__MSG_extDescription__",
     "default_locale": "en",
     "minimum_chrome_version": "111",
@@ -27,7 +27,7 @@
     },
     "options_ui": {
         "page": "options.html",
-        "open_in_tab": false
+        "open_in_tab": true
     },
     "commands": {
         "toggle-focus-mode": {
@@ -58,6 +58,16 @@
             ],
             "world": "MAIN",
             "run_at": "document_idle"
+        },
+        {
+            "matches": [
+                "https://music.youtube.com/*"
+            ],
+            "js": [
+                "reload-guard.js"
+            ],
+            "world": "MAIN",
+            "run_at": "document_start"
         }
     ],
     "permissions": [
