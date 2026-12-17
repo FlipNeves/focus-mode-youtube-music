@@ -26,10 +26,27 @@ export interface LyricsResult {
  * Response from lrclib.net API
  */
 export interface LyricsApiResponse {
+    id?: number;
+    trackName?: string;
+    artistName?: string;
+    duration?: number;
     /** Raw synced lyrics in LRC format */
     syncedLyrics?: string;
     /** Plain text lyrics */
     plainLyrics?: string;
+}
+
+/**
+ * Candidate item returned by manual LRCLIB search
+ */
+export interface LyricsSearchCandidate {
+    id: string;
+    trackName: string;
+    artistName: string;
+    duration?: number;
+    hasSynced: boolean;
+    syncedLyrics: LyricLine[];
+    plainLyrics: string | null;
 }
 
 /**
@@ -47,4 +64,7 @@ export interface LyricsProps {
     /** Song duration in seconds */
     duration?: number;
     onLineClick?: (time: number) => void;
+    karaokeMode?: boolean;
+    onToggleKaraoke?: () => void;
+    onActiveLineChange?: (text: string | null) => void;
 }
