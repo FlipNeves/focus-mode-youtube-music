@@ -3,6 +3,14 @@ import ReactDOM from 'react-dom';
 import './sidebar.css';
 import { SELECTORS } from '../../constants';
 import { getSidebarPlaylists, openSidebarPlaylist, type SidebarPlaylist } from '../../services/PlaylistService';
+import {
+    getPlaylistKey,
+    loadPinnedPlaylists,
+    savePinnedPlaylists,
+    sortPlaylistsWithPins,
+    togglePinKey,
+} from '../../services/PinnedPlaylistsService';
+import { matchesPlaylistQuery } from '../../services/PlaylistFilterService';
 import { watchDom } from '../../services/DomWatcher';
 import { useAutoCollapseSidebar } from '../../hooks/useAutoCollapseSidebar';
 import { usePreferences } from '../../hooks/usePreferences';
@@ -19,6 +27,8 @@ const PlaylistsMenu: React.FC = () => {
     const [target, setTarget] = useState<Element | null>(null);
     const [isOpen, setIsOpen] = useState(false);
     const [playlists, setPlaylists] = useState<SidebarPlaylist[]>([]);
+    const [pinnedKeys, setPinnedKeys] = useState<string[]>([]);
+    const [query, setQuery] = useState('');
     const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -74,6 +84,10 @@ const PlaylistsMenu: React.FC = () => {
     }, []);
 
     useEffect(() => {
+        void loadPinnedPlaylists().then(setPinnedKeys);
+    }, []);
+
+    useEffect(() => {
         return () => {
             if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
         };
@@ -115,6 +129,20 @@ const PlaylistsMenu: React.FC = () => {
                 : { top: rect.bottom + 8, left: rect.left });
         }
         setIsOpen(true);
+    };
+
+    const pinnedSet = new Set(pinnedKeys);
+    const orderedPlaylists = sortPlaylistsWithPins(playlists, pinnedSet);
+    const filteredPlaylists = orderedPlaylists.filter((playlist) =>
+        matchesPlaylistQuery(playlist.title, playlist.subtitle, query)
+    );
+
+    const handleTogglePin = (e: React.MouseEvent, playlist: SidebarPlaylist) => {
+        e.stopPropagation();
+        const key = getPlaylistKey(playlist);
+        const next = togglePinKey(pinnedKeys, key);
+        setPinnedKeys(next);
+        void savePinnedPlaylists(next);
     };
 
     const scheduleClose = () => {
@@ -180,21 +208,52 @@ const PlaylistsMenu: React.FC = () => {
                 >
                     <div className="playlists-dropdown-header">{t('playlists')}</div>
 
-                    {playlists.length > 0 ? (
+                    {playlists.length > 5 && (
+                        <input
+                            type="text"
+                            className="playlists-search-input"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder={t('playlistsSearchPlaceholder')}
+                            aria-label={t('playlistsSearchPlaceholder')}
+                        />
+                    )}
+
+                    {filteredPlaylists.length > 0 ? (
                         <div className="playlists-dropdown-list">
-                            {playlists.map((playlist) => (
-                                <button
-                                    key={playlist.href || playlist.title}
-                                    className="playlist-item"
-                                    role="menuitem"
-                                    onClick={() => handleSelect(playlist)}
-                                >
-                                    <span className="playlist-item-title">{playlist.title}</span>
-                                    {playlist.subtitle && (
-                                        <span className="playlist-item-subtitle">{playlist.subtitle}</span>
-                                    )}
-                                </button>
-                            ))}
+                            {filteredPlaylists.map((playlist) => {
+                                const key = getPlaylistKey(playlist);
+                                const isPinned = pinnedSet.has(key);
+                                return (
+                                    <div key={key} className="playlist-row">
+                                        <button
+                                            className="playlist-item"
+                                            role="menuitem"
+                                            onClick={() => handleSelect(playlist)}
+                                        >
+                                            <span className="playlist-item-title">{playlist.title}</span>
+                                            {playlist.subtitle && (
+                                                <span className="playlist-item-subtitle">{playlist.subtitle}</span>
+                                            )}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className={`playlist-pin-btn ${isPinned ? 'pinned' : ''}`}
+                                            title={isPinned ? t('playlistUnpinAria') : t('playlistPinAria')}
+                                            aria-label={isPinned ? t('playlistUnpinAria') : t('playlistPinAria')}
+                                            aria-pressed={isPinned}
+                                            onClick={(e) => handleTogglePin(e, playlist)}
+                                        >
+                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                                                <path d={isPinned
+                                                    ? 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'
+                                                    : 'M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z'}
+                                                />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                );
+                            })}
                         </div>
                     ) : (
                         <p className="playlists-empty">{t('noPlaylistsFound')}</p>

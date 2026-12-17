@@ -69,7 +69,9 @@ html.fmp-collapse-sidebar ytmusic-nav-bar yt-icon-button#guide-button {
     display: flex;
     justify-content: center;
     width: 100%;
-    padding: 0 0 4px;
+    padding: 0;
+    margin: 4px 0;
+    box-sizing: border-box;
 }
 
 .playlists-menu-container.in-mini-guide .playlists-menu {
@@ -78,12 +80,13 @@ html.fmp-collapse-sidebar ytmusic-nav-bar yt-icon-button#guide-button {
 
 .playlists-menu-container.in-mini-guide .playlists-menu-btn {
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
     width: 100%;
     height: auto;
-    border-radius: 8px;
-    padding: 6px 0;
-    opacity: 0.8;
+    border-radius: 14px;
+    padding: 10px 4px;
+    opacity: 0.85;
+    box-sizing: border-box;
 }
 
 .playlists-menu-container.in-mini-guide .playlists-menu-btn:hover {
@@ -99,19 +102,25 @@ html.fmp-collapse-sidebar ytmusic-nav-bar yt-icon-button#guide-button {
 .playlists-dropdown {
     position: fixed;
     z-index: 10000;
+    box-sizing: border-box;
     min-width: 280px;
     max-width: 360px;
     max-height: 60vh;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    background: rgba(24, 24, 24, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
-    backdrop-filter: blur(16px);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.88));
+    border: 1px solid var(--fmp-surface-border, rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.24));
+    border-radius: 16px;
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    box-shadow: var(--fmp-panel-shadow, 0 22px 56px rgba(0, 0, 0, 0.46));
     padding: 8px;
     font-family: 'Roboto', 'Arial', sans-serif;
     animation: playlistsFadeIn 0.15s ease-out;
+}
+
+.playlists-dropdown * {
+    box-sizing: border-box;
 }
 
 @keyframes playlistsFadeIn {
@@ -134,10 +143,35 @@ html.fmp-collapse-sidebar ytmusic-nav-bar yt-icon-button#guide-button {
     padding: 8px 12px 6px;
 }
 
+.playlists-search-input {
+    display: block;
+    box-sizing: border-box;
+    width: calc(100% - 12px);
+    max-width: 100%;
+    margin: 2px 6px 8px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.playlists-search-input:focus {
+    border-color: var(--ytm-focus-accent, var(--fmp-brand));
+}
+
 .playlists-dropdown-list {
     overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+
+@supports (-moz-appearance: none) {
+    .playlists-dropdown-list {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+    }
 }
 
 .playlists-dropdown-list::-webkit-scrollbar {
@@ -149,11 +183,18 @@ html.fmp-collapse-sidebar ytmusic-nav-bar yt-icon-button#guide-button {
     border-radius: 2px;
 }
 
+.playlist-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
 .playlist-item {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     background: transparent;
     border: none;
     cursor: pointer;
@@ -165,6 +206,37 @@ html.fmp-collapse-sidebar ytmusic-nav-bar yt-icon-button#guide-button {
 
 .playlist-item:hover {
     background-color: rgba(255, 255, 255, 0.1);
+}
+
+.playlist-pin-btn {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.playlist-row:hover .playlist-pin-btn,
+.playlist-pin-btn.pinned,
+.playlist-pin-btn:focus-visible {
+    opacity: 1;
+}
+
+.playlist-pin-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+.playlist-pin-btn.pinned {
+    color: var(--ytm-focus-accent, var(--fmp-brand-text));
 }
 
 .playlist-item-title {
