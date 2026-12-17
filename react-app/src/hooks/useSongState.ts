@@ -7,17 +7,20 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { SongInfo } from '../types';
 import { DEFAULT_SONG_INFO } from '../types';
-import { BRAND_COLOR, SELECTORS } from '../constants';
+import { SELECTORS } from '../constants';
 import {
-    extractColor,
-    toCssColor,
-    applyThemeColor,
+    extractPalette,
+    applyThemePalette,
     setAlbumArtVariable,
     timeStateService,
     onPlayerState,
 } from '../services';
 import { watchDom } from '../services/DomWatcher';
 import { checkPlayerSelectors } from '../services/YTMHealth';
+
+const getPlayerVideo = (): HTMLVideoElement | null =>
+    document.querySelector<HTMLVideoElement>(SELECTORS.PLAYER_VIDEO) ||
+    document.querySelector<HTMLVideoElement>(SELECTORS.VIDEO);
 
 /**
  * Hook to track and provide current song information
@@ -38,10 +41,10 @@ export const useSongState = () => {
         if (newSrc && newSrc !== lastAlbumArtRef.current) {
             lastAlbumArtRef.current = newSrc;
             setAlbumArtVariable(newSrc);
-            const color = await extractColor(newSrc);
+            const palette = await extractPalette(newSrc);
             // Descarta resultado obsoleto se outra capa assumiu enquanto a extração rodava
             if (lastAlbumArtRef.current !== newSrc) return;
-            applyThemeColor(color ? toCssColor(color) : BRAND_COLOR);
+            applyThemePalette(palette);
         }
     }, []);
 
@@ -190,9 +193,24 @@ export const useSongState = () => {
         };
 
         let boundVideo: HTMLVideoElement | null = null;
+        const unbindVideo = () => {
+            if (!boundVideo) return;
+            boundVideo.removeEventListener('play', syncSongInfo);
+            boundVideo.removeEventListener('pause', syncSongInfo);
+            boundVideo.removeEventListener('timeupdate', throttledTimeUpdate);
+            boundVideo.removeEventListener('loadeddata', syncSongInfo);
+            boundVideo.removeEventListener('ended', handleEnded);
+            delete boundVideo.dataset.focusModeBound;
+            boundVideo = null;
+        };
+
         const bindVideo = () => {
-            const video = document.querySelector<HTMLVideoElement>(SELECTORS.VIDEO);
-            if (video && !video.dataset.focusModeBound) {
+            const video = getPlayerVideo();
+            if (!video) return;
+            if (boundVideo && boundVideo !== video) {
+                unbindVideo();
+            }
+            if (!video.dataset.focusModeBound) {
                 video.dataset.focusModeBound = 'true';
                 boundVideo = video;
                 video.addEventListener('play', syncSongInfo);
@@ -203,10 +221,19 @@ export const useSongState = () => {
             }
         };
 
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                syncSongInfo();
+                timeStateService.sync();
+            }
+        };
+
         const stopWatching = watchDom(() => {
             ensureObserver();
             bindVideo();
         });
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
 
         // Initial sync (deferred to avoid synchronous setState in effect)
         queueMicrotask(() => {
@@ -221,16 +248,9 @@ export const useSongState = () => {
                 clearTimeout(transitionTimerRef.current);
                 transitionTimerRef.current = null;
             }
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
             stopWatching();
-
-            if (boundVideo) {
-                boundVideo.removeEventListener('play', syncSongInfo);
-                boundVideo.removeEventListener('pause', syncSongInfo);
-                boundVideo.removeEventListener('timeupdate', throttledTimeUpdate);
-                boundVideo.removeEventListener('loadeddata', syncSongInfo);
-                boundVideo.removeEventListener('ended', handleEnded);
-                delete boundVideo.dataset.focusModeBound;
-            }
+            unbindVideo();
         };
     }, [syncSongInfo]);
 

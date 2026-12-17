@@ -7,10 +7,14 @@
 // Color extraction and theming
 export {
     extractColor,
+    extractPalette,
+    pickPalette,
     toCssColor,
     applyThemeColor,
+    applyThemePalette,
     setAlbumArtVariable,
     extractAndApplyTheme,
+    type ColorPalette,
 } from './ColorService';
 
 // Time utilities
@@ -36,7 +40,10 @@ export { getCurrentTrackUrl } from './ShareService';
 // Multiple listening sessions
 export { sessionService } from './SessionService';
 
-// Lyrics fetching
+// Player repeat/shuffle mode helpers
+export { parseRepeatMode, readRepeatModeFromDom, nextRepeatMode } from './PlayerModeService';
+
+// Lyrics fetching & per-track offset
 export {
     fetchLyrics,
     parseLRC,
@@ -44,5 +51,18 @@ export {
     normalizeArtist,
     clearCache as clearLyricsCache,
     isInCache as isLyricsInCache,
+    searchLyricsCandidates,
+    setCachedLyrics,
+    readNativeYtmLyrics,
+    computeCenteredScrollTop,
+    LYRICS_REQUEST_TIMEOUT_MS,
+    LYRICS_TOTAL_TIMEOUT_MS,
+    type CenteredScrollParams,
     LyricsUnavailableError,
 } from './LyricsService';
+export {
+    loadLyricsOffset,
+    saveLyricsOffset,
+    clampOffset,
+    formatOffset,
+} from './LyricsOffsetService';

@@ -9,11 +9,11 @@ export type { SongInfo, UpNextInfo } from './song';
 export { DEFAULT_SONG_INFO, DEFAULT_UP_NEXT_INFO } from './song';
 
 // Player types
-export type { PlayerState, PlayerControls } from './player';
+export type { PlayerState, PlayerControls, RepeatMode } from './player';
 export { DEFAULT_PLAYER_STATE } from './player';
 
 // Lyrics types
-export type { LyricLine, LyricsResult, LyricsApiResponse, LyricsProps } from './lyrics';
+export type { LyricLine, LyricsResult, LyricsApiResponse, LyricsSearchCandidate, LyricsProps } from './lyrics';
 
 // Time types
 export type { TimeState, TimeStateListener } from './time';

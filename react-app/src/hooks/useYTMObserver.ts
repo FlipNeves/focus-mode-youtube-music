@@ -23,7 +23,23 @@ import { useUpNext } from './useUpNext';
  */
 export const useYTMObserver = () => {
   const songInfo = useSongState();
-  const { volume, isLiked, isPlaying, setVolume, toggleLike, seekTo, playPause, next, prev } = usePlayerControls();
+  const {
+    volume,
+    isMuted,
+    isLiked,
+    isPlaying,
+    repeatMode,
+    isShuffled,
+    setVolume,
+    toggleMute,
+    toggleLike,
+    cycleRepeat,
+    shuffle,
+    seekTo,
+    playPause,
+    next,
+    prev,
+  } = usePlayerControls();
   const upNextInfo = useUpNext();
 
   return {
@@ -31,9 +47,15 @@ export const useYTMObserver = () => {
     isPlaying,
     upNextInfo,
     volume,
+    isMuted,
     isLiked,
+    repeatMode,
+    isShuffled,
     setVolume,
+    toggleMute,
     toggleLike,
+    cycleRepeat,
+    shuffle,
     seekTo,
     playPause,
     next,
