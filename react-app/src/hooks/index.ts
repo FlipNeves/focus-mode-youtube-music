@@ -21,3 +21,4 @@ export { useAutoCollapseSidebar } from './useAutoCollapseSidebar';
 // Extension preferences & i18n
 export { usePreferences } from './usePreferences';
 export { useI18n } from './useI18n';
+export { useDocumentPiP, isDocumentPiPSupported } from './useDocumentPiP';

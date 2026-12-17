@@ -1,0 +1,228 @@
+/* ===========================================
+   Document Picture-in-Picture Mini-Player
+   (injetado via ?inline apenas na janela PiP)
+   =========================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#fmp-pip-root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #101014;
+    color: #fff;
+    font-family: 'Roboto', 'Segoe UI', system-ui, sans-serif;
+}
+
+.pip-shell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    background: radial-gradient(circle at top left, rgba(255, 255, 255, 0.06), transparent 60%);
+}
+
+.pip-shell::before {
+    content: '';
+    position: absolute;
+    inset: -12%;
+    background-image: var(--ytm-album-art-url);
+    background-size: cover;
+    background-position: center;
+    filter: blur(22px) brightness(0.32) saturate(1.25);
+    z-index: 0;
+    pointer-events: none;
+}
+
+.pip-top,
+.pip-lyric-line,
+.pip-progress-row,
+.pip-controls {
+    position: relative;
+    z-index: 1;
+}
+
+.pip-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pip-cover {
+    width: 54px;
+    height: 54px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.pip-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pip-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pip-artist {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pip-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.pip-icon-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.12s ease, color 0.15s ease;
+}
+
+.pip-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    transform: scale(1.06);
+}
+
+.pip-icon-btn.liked {
+    color: #ff6b9d;
+    background: rgba(255, 107, 157, 0.16);
+}
+
+.pip-icon-btn svg {
+    width: 17px;
+    height: 17px;
+    fill: currentColor;
+}
+
+.pip-lyric-line {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ytm-focus-accent, #ff4d5e);
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-height: 18px;
+}
+
+.pip-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pip-time {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.68);
+    min-width: 34px;
+}
+
+.pip-time.curr {
+    text-align: right;
+}
+
+.pip-progress-track {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.pip-progress-track:hover {
+    height: 6px;
+}
+
+.pip-progress-fill {
+    height: 100%;
+    background: var(--ytm-focus-accent, #ff4d5e);
+    transition: width 0.12s linear;
+}
+
+.pip-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+
+.pip-ctrl-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.pip-ctrl-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    transform: scale(1.06);
+}
+
+.pip-ctrl-btn.primary {
+    width: 40px;
+    height: 40px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #111;
+}
+
+.pip-ctrl-btn.primary:hover {
+    background: #fff;
+}
+
+.pip-ctrl-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
+.pip-ctrl-btn.primary svg {
+    width: 22px;
+    height: 22px;
+}
