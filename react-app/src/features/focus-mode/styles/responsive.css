@@ -20,8 +20,9 @@
 
     #focus-overlay {
         flex-direction: column;
-        padding: 20px;
+        padding: 64px 20px 20px;
         gap: 20px;
+        overflow-x: clip;
         overflow-y: auto;
         justify-content: flex-start;
     }
@@ -30,14 +31,31 @@
         width: 100%;
     }
 
+    .focus-lyrics {
+        width: 100%;
+        height: 0;
+        padding: 0 18px;
+        margin-right: 0;
+        transform: translate3d(0, 16px, 0) scale(0.96);
+    }
+
     .focus-lyrics.visible {
         width: 100%;
-        height: 220px;
+        height: 240px;
+        padding: 18px;
+        margin-right: 0;
+        transform: translate3d(0, 0, 0) scale(1);
         order: 3;
+    }
+
+    .focus-lyrics-shell {
+        min-width: 0;
+        width: 100%;
     }
 
     .focus-next {
         width: 100%;
+        margin-left: 0;
     }
 
     .focus-btn svg {
@@ -50,11 +68,18 @@
         height: 36px;
     }
 
-    .focus-close-btn {
+    .focus-top-actions {
         top: 15px;
         right: 15px;
-        width: 32px;
-        height: 32px;
+        gap: 8px;
+    }
+
+    .focus-top-btn,
+    .focus-close-btn {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        min-height: 36px;
     }
 
     .focus-pix-btn {

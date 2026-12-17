@@ -6,58 +6,130 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 24px;
+    gap: 14px;
 }
 
 .focus-btn {
-    background: none;
-    border: none;
+    background: transparent;
+    border: 1px solid transparent;
     cursor: pointer;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: var(--ytm-focus-primary);
-    transition: transform 0.1s, color 0.2s;
+    transition:
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.22s ease;
 }
 
 .focus-btn svg {
     fill: currentColor;
-    width: 32px;
-    height: 32px;
-}
-
-.focus-btn.play-pause svg {
-    width: 48px;
-    height: 48px;
+    width: 24px;
+    height: 24px;
 }
 
 .focus-btn:hover {
-    transform: scale(1.1);
+    transform: scale(1.08);
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.12);
     color: #fff;
 }
 
 .focus-btn:active {
-    transform: scale(0.95);
+    transform: scale(0.9);
+}
+
+.focus-btn.play-pause {
+    width: 64px;
+    height: 64px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #0b0c12;
+    border: none;
+    box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.42),
+        0 0 28px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.24);
+}
+
+.focus-btn.play-pause svg {
+    width: 30px;
+    height: 30px;
+}
+
+.focus-btn.play-pause:hover {
+    background: #ffffff;
+    color: #0b0c12;
+    transform: scale(1.09);
+    box-shadow:
+        0 16px 38px rgba(0, 0, 0, 0.48),
+        0 0 36px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.42);
+}
+
+.focus-btn.play-pause:active {
+    transform: scale(0.92);
+}
+
+.focus-btn.lyrics-toggle {
+    opacity: 0.78;
 }
 
 .focus-btn.lyrics-toggle.active {
     opacity: 1;
-    color: var(--ytm-focus-primary);
+    color: var(--ytm-focus-accent, var(--ytm-focus-primary));
+    background: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.16);
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.38);
+    box-shadow: 0 0 20px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.2);
+}
+
+.focus-btn.secondary-control {
+    opacity: 0.72;
+}
+
+.focus-btn.secondary-control:hover {
+    opacity: 1;
+}
+
+.focus-btn.secondary-control.active {
+    opacity: 1;
+    color: var(--ytm-focus-accent);
+    background: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.14);
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.34);
+}
+
+.focus-btn.secondary-control svg {
+    width: 22px;
+    height: 22px;
 }
 
 .focus-volume-container {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     position: relative;
+}
+
+.focus-btn.volume-btn {
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .focus-volume-container .volume-icon {
     width: 24px;
     height: 24px;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.65);
     cursor: pointer;
     transition: color 0.2s;
 }
 
-.focus-volume-container:hover .volume-icon {
+.focus-volume-container:hover .volume-icon,
+.focus-btn.volume-btn.muted .volume-icon {
     color: var(--ytm-focus-primary);
 }
 
@@ -74,7 +146,8 @@
     transition: width 0.2s ease, opacity 0.2s ease;
 }
 
-.focus-volume-container:hover .focus-volume-slider {
+.focus-volume-container:hover .focus-volume-slider,
+.focus-volume-container:focus-within .focus-volume-slider {
     width: 80px;
     opacity: 1;
 }
@@ -87,6 +160,13 @@
     background: var(--ytm-focus-accent);
     border-radius: 50%;
     cursor: pointer;
+    box-shadow: 0 0 10px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.45);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.focus-volume-slider:hover::-webkit-slider-thumb {
+    transform: scale(1.18);
+    box-shadow: 0 0 14px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.65);
 }
 
 .focus-volume-slider::-moz-range-thumb {
@@ -96,6 +176,8 @@
     border-radius: 50%;
     border: none;
     cursor: pointer;
+    box-shadow: 0 0 10px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.45);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .focus-pill-btn {
@@ -108,7 +190,7 @@
     border: 1px solid rgba(255, 255, 255, 0.05);
     padding: 8px 16px;
     border-radius: 24px;
-    font-size: 8.5px;
+    font-size: 12px;
     width: auto;
     height: auto;
     cursor: pointer;
@@ -120,7 +202,11 @@
     background: rgba(255, 255, 255, 0.15);
     border-color: rgba(255, 255, 255, 0.2);
     color: #fff;
-    transform: scale(1.02);
+    transform: scale(1.03);
+}
+
+.focus-pill-btn:active {
+    transform: scale(0.95);
 }
 
 .focus-pill-btn.active {

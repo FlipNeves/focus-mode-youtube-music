@@ -1,21 +1,91 @@
+/* Mantém o posicionamento absoluto nativo da nav bar, mas remove o translateX(-50%) do YTM */
+ytmusic-nav-bar {
+    justify-content: space-between !important;
+}
+
+ytmusic-nav-bar .left-content.ytmusic-nav-bar {
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+}
+
+ytmusic-nav-bar[is-bauhaus-sidenav-enabled] .center-content.ytmusic-nav-bar,
+ytmusic-nav-bar .center-content.ytmusic-nav-bar {
+    position: absolute !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 264px !important;
+    right: 324px !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    transform: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+}
+
+ytmusic-nav-bar .center-content.ytmusic-nav-bar:has(ytmusic-search-box[opened]) {
+    z-index: 3 !important;
+}
+
+html:not(.fmp-collapse-sidebar) ytmusic-nav-bar[is-bauhaus-sidenav-enabled] .center-content.ytmusic-nav-bar,
+html:not(.fmp-collapse-sidebar) ytmusic-nav-bar .center-content.ytmusic-nav-bar {
+    left: 308px !important;
+}
+
+ytmusic-nav-bar ytmusic-search-box {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 480px !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+ytmusic-nav-bar ytmusic-search-box:not([opened]) {
+    left: auto !important;
+    right: auto !important;
+}
+
+ytmusic-nav-bar ytmusic-search-box .search-container.ytmusic-search-box,
+ytmusic-nav-bar ytmusic-search-box .search-box.ytmusic-search-box {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
 .browser-nav-buttons-container {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    height: 44px;
+    margin-left: 24px;
+    margin-right: 12px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: var(--fmp-surface-chrome-bg, rgba(14, 15, 23, 0.66));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.12));
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    box-shadow: var(--fmp-surface-shadow, 0 10px 30px rgba(0, 0, 0, 0.38));
     z-index: 999;
 }
 
-ytmusic-nav-bar[is-bauhaus-sidenav-enabled] .left-content.ytmusic-nav-bar yt-icon-button.ytmusic-nav-bar {
-    margin-right: 0 !important;
-}
-
-ytmusic-nav-bar .center-content {
-    padding-left: 200px !important;
+html.fmp-collapse-sidebar ytmusic-nav-bar .left-content ytmusic-logo {
+    margin-left: 16px;
 }
 
 .browser-nav-buttons-container.browser-nav-right {
     margin-left: 0;
-    margin-right: 16px;
+    margin-right: 12px;
 }
 
 .browser-nav-btn {
@@ -23,20 +93,21 @@ ytmusic-nav-bar .center-content {
     border: none;
     color: var(--ytmusic-text-primary, #fff);
     cursor: pointer;
-    padding: 8px;
+    padding: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    opacity: 0.6;
-    transition: opacity 0.2s ease, background-color 0.2s ease;
-    width: 40px;
-    height: 40px;
+    opacity: 0.72;
+    transition: opacity 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
 }
 
 .browser-nav-btn:hover {
     opacity: 1;
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
 .browser-nav-btn:active {
@@ -46,8 +117,85 @@ ytmusic-nav-bar .center-content {
 .browser-nav-btn svg {
     pointer-events: none;
 }
+
 .browser-nav-btn:focus-visible {
     outline: 2px solid var(--fmp-brand);
     outline-offset: 2px;
     opacity: 1;
+}
+
+@media (max-width: 1024px) {
+    ytmusic-nav-bar[is-bauhaus-sidenav-enabled] .center-content.ytmusic-nav-bar,
+    ytmusic-nav-bar .center-content.ytmusic-nav-bar {
+        left: 212px !important;
+        right: 272px !important;
+        padding: 0 8px !important;
+    }
+
+    html:not(.fmp-collapse-sidebar) ytmusic-nav-bar[is-bauhaus-sidenav-enabled] .center-content.ytmusic-nav-bar,
+    html:not(.fmp-collapse-sidebar) ytmusic-nav-bar .center-content.ytmusic-nav-bar {
+        left: 256px !important;
+    }
+
+    .browser-nav-buttons-container {
+        height: 38px;
+        margin-left: 12px;
+        margin-right: 4px;
+        gap: 4px;
+        padding: 0 4px;
+    }
+
+    .browser-nav-btn {
+        width: 32px;
+        height: 32px;
+        padding: 5px;
+    }
+}
+
+@media (max-width: 780px) {
+    ytmusic-nav-bar[is-bauhaus-sidenav-enabled] .center-content.ytmusic-nav-bar,
+    ytmusic-nav-bar .center-content.ytmusic-nav-bar {
+        left: 192px !important;
+        right: 214px !important;
+    }
+
+    html:not(.fmp-collapse-sidebar) ytmusic-nav-bar[is-bauhaus-sidenav-enabled] .center-content.ytmusic-nav-bar,
+    html:not(.fmp-collapse-sidebar) ytmusic-nav-bar .center-content.ytmusic-nav-bar {
+        left: 236px !important;
+    }
+
+    html.fmp-collapse-sidebar ytmusic-nav-bar .left-content ytmusic-logo {
+        margin-left: 8px;
+    }
+
+    .browser-nav-buttons-container {
+        height: 36px;
+        margin-left: 8px;
+        margin-right: 0;
+        gap: 2px;
+        padding: 0 3px;
+    }
+
+    .browser-nav-btn {
+        width: 30px;
+        height: 30px;
+        padding: 4px;
+    }
+}
+
+@media (max-width: 580px) {
+    .browser-nav-buttons-container {
+        display: none;
+    }
+
+    ytmusic-nav-bar[is-bauhaus-sidenav-enabled] .center-content.ytmusic-nav-bar,
+    ytmusic-nav-bar .center-content.ytmusic-nav-bar {
+        left: 112px !important;
+        right: 204px !important;
+    }
+
+    html:not(.fmp-collapse-sidebar) ytmusic-nav-bar[is-bauhaus-sidenav-enabled] .center-content.ytmusic-nav-bar,
+    html:not(.fmp-collapse-sidebar) ytmusic-nav-bar .center-content.ytmusic-nav-bar {
+        left: 158px !important;
+    }
 }

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import type { SongInfo } from '../../types';
+import type { RepeatMode, SongInfo } from '../../types';
 import { useI18n } from '../../hooks/useI18n';
 import Controls from './Controls';
 import Player from './Player';
@@ -10,9 +10,15 @@ interface FocusPlayerProps {
     songInfo: SongInfo;
     isPlaying: boolean;
     volume: number;
+    isMuted: boolean;
     isLiked: boolean;
+    repeatMode: RepeatMode;
+    isShuffled: boolean;
     onVolumeChange: (value: number) => void;
+    onToggleMute: () => void;
     onLike: () => void;
+    onCycleRepeat: () => void;
+    onShuffle: () => void;
     onSeek: (time: number) => void;
     onPlayPause: () => void;
     onNext: () => void;
@@ -27,17 +33,21 @@ interface FocusPlayerProps {
 
 /**
  * FocusPlayer - Main player UI in focus mode
- * 
- * Refactored to use proper TypeScript types instead of `any`
  */
 const FocusPlayer = ({
     visualizerRef,
     songInfo,
     isPlaying,
     volume,
+    isMuted,
     isLiked,
+    repeatMode,
+    isShuffled,
     onVolumeChange,
+    onToggleMute,
     onLike,
+    onCycleRepeat,
+    onShuffle,
     onSeek,
     onPlayPause,
     onNext,
@@ -93,7 +103,13 @@ const FocusPlayer = ({
                 onNext={onNext}
                 onPrev={onPrev}
                 volume={volume}
+                isMuted={isMuted}
                 onVolumeChange={onVolumeChange}
+                onToggleMute={onToggleMute}
+                repeatMode={repeatMode}
+                isShuffled={isShuffled}
+                onCycleRepeat={onCycleRepeat}
+                onShuffle={onShuffle}
                 showLyrics={showLyrics}
                 onToggleLyrics={onToggleLyrics}
             />

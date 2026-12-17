@@ -34,35 +34,56 @@ export class ErrorBoundary extends Component<Props, State> {
                         position: 'fixed',
                         inset: 0,
                         zIndex: 9999,
-                        background: 'rgba(0, 0, 0, 0.92)',
+                        background: 'rgba(5, 6, 12, 0.78)',
+                        backdropFilter: 'blur(12px)',
                         display: 'flex',
-                        flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 12,
                         padding: 20,
-                        color: 'white',
-                        textAlign: 'center',
+                        fontFamily: "'Roboto', 'Arial', sans-serif",
                     }}
                 >
-                    <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{t('errorTitle')}</p>
-                    <p style={{ margin: 0, fontSize: 14, opacity: 0.75 }}>{t('errorDescription')}</p>
-                    <button
-                        type="button"
-                        onClick={this.handleClose}
+                    <div
+                        role="alertdialog"
+                        aria-modal="true"
                         style={{
-                            marginTop: 8,
-                            padding: '8px 18px',
-                            borderRadius: 20,
-                            border: '1px solid rgba(255,255,255,0.2)',
-                            background: 'rgba(255,255,255,0.1)',
-                            color: 'white',
-                            cursor: 'pointer',
-                            fontSize: 14,
+                            width: 'min(420px, 100%)',
+                            padding: 26,
+                            borderRadius: 22,
+                            background: 'rgba(14, 15, 23, 0.92)',
+                            border: '1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13))',
+                            boxShadow: '0 24px 64px rgba(0, 0, 0, 0.56)',
+                            backdropFilter: 'blur(22px)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: 10,
+                            color: '#ffffff',
+                            textAlign: 'center',
                         }}
                     >
-                        {t('close')}
-                    </button>
+                        <p style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{t('errorTitle')}</p>
+                        <p style={{ margin: 0, fontSize: 14, color: 'rgba(255, 255, 255, 0.72)', lineHeight: 1.5 }}>
+                            {t('errorDescription')}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={this.handleClose}
+                            style={{
+                                marginTop: 8,
+                                padding: '9px 20px',
+                                borderRadius: 999,
+                                border: '1px solid rgba(255, 255, 255, 0.14)',
+                                background: 'rgba(255, 255, 255, 0.08)',
+                                color: '#ffffff',
+                                cursor: 'pointer',
+                                fontSize: 13.5,
+                                fontWeight: 600,
+                            }}
+                        >
+                            {t('close')}
+                        </button>
+                    </div>
                 </div>
             );
         }

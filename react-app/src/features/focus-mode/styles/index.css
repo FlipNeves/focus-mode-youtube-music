@@ -18,6 +18,7 @@
 @import './lyrics.css';
 @import './upnext.css';
 @import './pix.css';
+@import './command-palette.css';
 
 /* Responsive */
 @import './responsive.css';

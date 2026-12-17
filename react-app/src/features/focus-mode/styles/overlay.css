@@ -33,23 +33,194 @@
 
 #focus-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     background: var(--ytm-focus-bg);
     z-index: 9999;
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-evenly;
-    transition: opacity 0.5s var(--ease-out-expo);
+    justify-content: center;
+    gap: 0;
+    padding: 0 clamp(24px, 3.5vw, 56px);
+    box-sizing: border-box;
+    overflow: clip;
+    overscroll-behavior: contain;
     font-family: var(--ytm-focus-font-family);
 }
 
 #focus-overlay.visible {
     opacity: 1;
     pointer-events: auto;
+}
+
+#focus-overlay.visible.focus-entering {
+    animation: focusOverlayEnter 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#focus-overlay.visible.focus-entering::before {
+    animation: focusBackdropEnter 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#focus-overlay.visible.focus-entering .focus-player {
+    animation: focusPlayerEnter 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+#focus-overlay.visible.focus-entering .focus-lyrics.visible {
+    animation: focusSideLeftEnter 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+#focus-overlay.visible.focus-entering .focus-next {
+    animation: focusSideRightEnter 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+#focus-overlay.visible.focus-entering .focus-top-actions,
+#focus-overlay.visible.focus-entering .focus-clock {
+    animation: focusTopEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+#focus-overlay.closing {
+    pointer-events: none;
+    animation: focusOverlayExit 0.36s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+#focus-overlay.closing .focus-player {
+    animation: focusPlayerExit 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+#focus-overlay.closing .focus-lyrics.visible {
+    animation: focusSideLeftExit 0.26s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+#focus-overlay.closing .focus-next {
+    animation: focusSideRightExit 0.26s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+#focus-overlay.closing .focus-top-actions,
+#focus-overlay.closing .focus-clock {
+    animation: focusTopExit 0.22s ease forwards;
+}
+
+@keyframes focusOverlayEnter {
+    from {
+        opacity: 0;
+        transform: scale(1.04);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes focusOverlayExit {
+    from {
+        opacity: 1;
+        transform: scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+
+@keyframes focusBackdropEnter {
+    from {
+        opacity: 0;
+        transform: scale(1.08);
+    }
+    to {
+        opacity: 0.6;
+        transform: scale(1);
+    }
+}
+
+@keyframes focusPlayerEnter {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 30px, 0) scale(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes focusPlayerExit {
+    from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(0, 22px, 0) scale(0.94);
+    }
+}
+
+@keyframes focusSideLeftEnter {
+    from {
+        opacity: 0;
+        transform: translate3d(-28px, 0, 0) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes focusSideLeftExit {
+    from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(-24px, 0, 0) scale(0.95);
+    }
+}
+
+@keyframes focusSideRightEnter {
+    from {
+        opacity: 0;
+        transform: translate3d(28px, 0, 0) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes focusSideRightExit {
+    from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(24px, 0, 0) scale(0.95);
+    }
+}
+
+@keyframes focusTopEnter {
+    from {
+        opacity: 0;
+        transform: translate3d(0, -12px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes focusTopExit {
+    from {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+    to {
+        opacity: 0;
+        transform: translate3d(0, -10px, 0);
+    }
 }
 
 #focus-overlay::before {
@@ -69,6 +240,37 @@
     contain: layout style paint;
 }
 
+/* Fundo Atmosférico Vivo (Mesh Gradient) */
+#focus-overlay.backdrop-mesh::before {
+    background-image:
+        radial-gradient(circle at 22% 28%, var(--ytm-focus-bg-c1, rgba(110, 24, 42, 0.9)) 0%, transparent 56%),
+        radial-gradient(circle at 78% 72%, var(--ytm-focus-bg-c3, rgba(64, 20, 38, 0.85)) 0%, transparent 58%),
+        radial-gradient(circle at 50% 50%, var(--ytm-focus-bg-c2, rgba(24, 14, 22, 1)) 0%, #09090c 85%);
+    filter: blur(42px) saturate(1.35);
+    opacity: 0.92;
+    animation: meshBreathe 18s ease-in-out infinite alternate;
+}
+
+@keyframes meshBreathe {
+    0% {
+        transform: scale(1) translate3d(0, 0, 0);
+    }
+
+    100% {
+        transform: scale(1.08) translate3d(-1.5%, 1.5%, 0);
+    }
+}
+
+/* Fundo Preto OLED puro */
+#focus-overlay.backdrop-oled {
+    background: #000000;
+}
+
+#focus-overlay.backdrop-oled::before,
+#focus-overlay.backdrop-oled::after {
+    display: none;
+}
+
 /* Vignette leve sobre o backdrop: profundidade e contraste sem esconder a capa */
 #focus-overlay::after {
     content: '';
@@ -79,10 +281,24 @@
     pointer-events: none;
 }
 
+.focus-top-actions {
+    position: absolute;
+    top: 28px;
+    right: 28px;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    z-index: 5;
+    transition: opacity 0.45s ease;
+}
+
+.focus-top-btn,
 .focus-close-btn,
 .focus-action-btn {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: var(--fmp-surface-chrome-bg, rgba(14, 15, 23, 0.68));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13));
     border-radius: 50%;
     width: 44px;
     height: 44px;
@@ -92,40 +308,59 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    color: rgba(255, 255, 255, 0.8);
-    transition: all 0.2s ease;
-    backdrop-filter: blur(10px);
+    color: rgba(255, 255, 255, 0.84);
+    transition:
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease,
+        box-shadow 0.22s ease;
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    box-shadow: var(--fmp-surface-shadow, 0 10px 30px rgba(0, 0, 0, 0.38));
 }
 
+.focus-top-btn,
 .focus-close-btn {
-    position: absolute;
-    top: 30px;
-    right: 30px;
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
-    border-radius: 50%;
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
     width: 40px;
     height: 40px;
-    cursor: pointer;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    min-width: 40px;
+    min-height: 40px;
     color: #fff;
-    transition: background 0.2s;
 }
 
+.focus-top-btn:hover,
 .focus-close-btn:hover,
 .focus-action-btn:hover {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.14);
+    border-color: var(--fmp-surface-border-hover, rgba(255, 255, 255, 0.28));
     color: #fff;
-    transform: scale(1.05);
+    transform: translateY(-2px) scale(1.08);
+    box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.44),
+        0 0 20px rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.16);
 }
 
 .focus-close-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 86, 98, 0.22);
+    border-color: rgba(255, 86, 98, 0.55);
 }
 
+.focus-top-btn:active,
+.focus-close-btn:active,
+.focus-action-btn:active {
+    transform: scale(0.91);
+}
+
+.focus-top-btn svg,
 .focus-close-btn svg,
 .focus-action-btn svg {
     width: 22px;
@@ -133,15 +368,34 @@
     fill: currentColor;
 }
 
+.focus-top-btn svg,
 .focus-close-btn svg {
     width: 20px;
     height: 20px;
 }
 
+.focus-top-btn[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.22);
+    color: var(--ytm-focus-accent);
+}
+
 .focus-action-btn.active {
-    background: rgba(255, 107, 157, 0.15);
-    border-color: rgba(255, 107, 157, 0.4);
-    color: #ff6b9d;
+    background: rgba(var(--ytm-focus-accent-rgb, 255, 107, 157), 0.2);
+    border-color: rgba(var(--ytm-focus-accent-rgb, 255, 107, 157), 0.52);
+    color: var(--ytm-focus-accent, #ff6b9d);
+    animation: focusLikePop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes focusLikePop {
+    0% {
+        transform: scale(0.86);
+    }
+    55% {
+        transform: scale(1.16);
+    }
+    100% {
+        transform: scale(1);
+    }
 }
 
 /* ===========================================
@@ -156,11 +410,12 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    background: var(--ytm-focus-surface);
-    border: 1px solid var(--ytm-focus-border);
-    border-radius: 24px;
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.88));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13));
+    border-radius: 999px;
     padding: 10px 18px;
-    backdrop-filter: blur(10px);
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    box-shadow: var(--fmp-surface-shadow, 0 10px 30px rgba(0, 0, 0, 0.38));
     color: var(--ytm-focus-primary);
     font-family: var(--ytm-focus-font-family);
     font-size: 16px; /* maior que o resto do modo foco de propósito */
@@ -237,13 +492,351 @@ body.ytm-focus-video-active #focus-overlay .focus-album-container {
 .focus-shortcuts-hint {
     position: absolute;
     right: 100px;
-    bottom: 48px;
+    bottom: 44px;
     margin: 0;
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.48);
     font-family: var(--ytm-focus-font-family);
-    font-size: 7px;
+    font-size: 11px;
     letter-spacing: 0.3px;
     text-align: right;
     pointer-events: none;
     user-select: none;
+    transition: opacity 0.45s ease;
+}
+
+/* Modo ambiente: oculta elementos periféricos após inatividade */
+#focus-overlay.is-idle .focus-top-actions,
+#focus-overlay.is-idle .focus-shortcuts-hint,
+#focus-overlay.is-idle .focus-pix-btn {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---- Relógio discreto (canto superior esquerdo) ---- */
+
+.focus-clock {
+    position: absolute;
+    top: 32px;
+    left: 34px;
+    color: rgba(255, 255, 255, 0.56);
+    font-family: var(--ytm-focus-font-family);
+    font-size: 15px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.6px;
+    pointer-events: none;
+    user-select: none;
+    z-index: 2;
+}
+
+/* ---- Modo Foco na Letra (Karaokê) ---- */
+
+#focus-overlay.lyrics-focus-mode {
+    --ytm-album-size: clamp(170px, 28vmin, 340px);
+}
+
+#focus-overlay.lyrics-focus-mode .focus-next {
+    width: 0;
+    min-width: 0;
+    padding: 24px 0;
+    margin-left: 0;
+    border-width: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---- Quick Settings Popover ---- */
+
+.focus-settings-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 8px;
+}
+
+.focus-top-btn.active {
+    background: rgba(255, 255, 255, 0.22);
+    color: var(--ytm-focus-accent);
+}
+
+.focus-settings-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 260px;
+    max-width: calc(100vw - 24px);
+    padding: 12px;
+    border-radius: 18px;
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.92));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13));
+    box-shadow: var(--fmp-panel-shadow, 0 20px 56px rgba(0, 0, 0, 0.6));
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;
+    font-family: var(--ytm-focus-font-family);
+    animation: fadeIn 0.12s ease-out;
+}
+
+.focus-settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.focus-settings-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--ytm-focus-secondary);
+}
+
+.focus-segmented {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.focus-segmented-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 8px;
+    background: transparent;
+    color: var(--ytm-focus-secondary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.focus-segmented-btn.active {
+    background: rgba(255, 255, 255, 0.9);
+    color: #111;
+    font-weight: 600;
+}
+
+.focus-settings-divider {
+    height: 1px;
+    background: var(--ytm-focus-border);
+    margin: 2px 0;
+}
+
+.focus-settings-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 8px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ytm-focus-primary);
+    font-family: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.14s ease;
+}
+
+.focus-settings-row:hover {
+    background: var(--ytm-focus-surface-hover);
+}
+
+.focus-settings-row.muted {
+    color: var(--ytm-focus-secondary);
+}
+
+.focus-settings-row.cancel {
+    color: var(--fmp-brand-text);
+}
+
+.focus-mini-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1px solid var(--ytm-focus-border-hover);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+
+.focus-mini-check.on {
+    background: var(--ytm-focus-accent);
+    border-color: var(--ytm-focus-accent);
+    color: #111;
+    font-weight: 700;
+}
+
+/* ---- Shortcuts Cheatsheet Modal ---- */
+
+.focus-shortcuts-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10003;
+    background: rgba(5, 6, 12, 0.72);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.14s ease-out;
+}
+
+.focus-shortcuts-modal {
+    width: min(620px, calc(100vw - 32px));
+    padding: 24px;
+    border-radius: 22px;
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.92));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13));
+    box-shadow: var(--fmp-panel-shadow, 0 24px 64px rgba(0, 0, 0, 0.65));
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    color: var(--ytm-focus-primary);
+    font-family: var(--ytm-focus-font-family);
+}
+
+.focus-shortcuts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.focus-shortcuts-header h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.focus-shortcuts-close {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.focus-shortcuts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+@media (max-width: 600px) {
+    .focus-shortcuts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.focus-shortcuts-grid h3 {
+    margin: 0 0 10px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--ytm-focus-accent);
+}
+
+.focus-shortcuts-grid ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.focus-shortcuts-grid li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--ytm-focus-secondary);
+}
+
+.focus-shortcuts-grid kbd {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--ytm-focus-border);
+    color: var(--ytm-focus-primary);
+    font-family: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* ---- Estado vazio útil no Modo Foco ---- */
+
+.focus-empty-state {
+    max-width: 480px;
+    width: calc(100vw - 48px);
+    padding: 32px;
+    border-radius: 22px;
+    background: var(--fmp-surface-elevated-bg, rgba(14, 15, 23, 0.88));
+    border: 1px solid var(--fmp-surface-border, rgba(255, 255, 255, 0.13));
+    box-shadow: var(--fmp-panel-shadow, 0 24px 64px rgba(0, 0, 0, 0.56));
+    backdrop-filter: var(--fmp-surface-blur, blur(22px) saturate(1.4));
+    text-align: center;
+    color: var(--ytm-focus-primary);
+}
+
+.focus-empty-state h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.focus-empty-state p {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: var(--ytm-focus-secondary);
+}
+
+.focus-empty-playlists {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.focus-empty-playlist-btn {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--ytm-focus-border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--ytm-focus-primary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.focus-empty-playlist-btn:hover {
+    background: var(--ytm-focus-surface-hover);
+    border-color: var(--ytm-focus-accent);
+}
+
+.focus-empty-home-btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 999px;
+    background: var(--ytm-focus-accent);
+    color: #111;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
 }

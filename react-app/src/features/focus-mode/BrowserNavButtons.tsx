@@ -23,8 +23,12 @@ const BrowserNavButtons: React.FC = () => {
                 btnContainer.className = 'browser-nav-buttons-container';
 
                 if (leftContent.classList.contains('left-content')) {
-                    const secondItem = leftContent.children[1];
-                    leftContent.insertBefore(btnContainer, secondItem);
+                    const logo = leftContent.querySelector('ytmusic-logo');
+                    if (logo) {
+                        logo.insertAdjacentElement('afterend', btnContainer);
+                    } else {
+                        leftContent.appendChild(btnContainer);
+                    }
                 } else {
                     leftContent.appendChild(btnContainer);
                 }

@@ -9,13 +9,46 @@ html.fmp-tint-ytm ytmusic-chip-cloud-chip-renderer[aria-selected="true"],
 html.fmp-tint-ytm ytmusic-play-button-renderer,
 html.fmp-tint-ytm #progress-bar.ytmusic-player-bar {
     --ytmusic-color-white1: var(--ytm-focus-accent) !important;
+    --paper-slider-active-color: var(--ytm-focus-accent) !important;
+    --paper-slider-knob-color: var(--ytm-focus-accent) !important;
 }
 
 html.fmp-tint-ytm .title.ytmusic-player-bar {
     color: var(--ytm-focus-accent) !important;
 }
 
+/* Tint 2.0: halo ambiente sutil no topo do app quando o Ambient Canvas não está ativo */
+html.fmp-tint-ytm:not(.fmp-ambient-active):not(.fmp-theme-oled) ytmusic-app-layout::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 220px;
+    background: radial-gradient(
+        ellipse 70% 100% at 50% 0%,
+        rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.14),
+        transparent 72%
+    );
+    pointer-events: none;
+    z-index: 0;
+    transition: background 0.8s ease;
+}
+
+html.fmp-tint-ytm:not(.fmp-floating-player) ytmusic-player-bar {
+    border-top: 1px solid rgba(var(--ytm-focus-accent-rgb, 255, 77, 94), 0.22) !important;
+    backdrop-filter: blur(12px);
+}
+
 ytmusic-mealbar-promo-renderer {
+    display: none !important;
+}
+
+/* Declutter opcional da Home: oculta Shorts / Samples e carrosséis promocionais */
+html.fmp-clean-home ytmusic-guide-entry-renderer:has(a[href*="samples"]),
+html.fmp-clean-home ytmusic-guide-entry-renderer:has(a[href*="shorts"]),
+html.fmp-clean-home ytmusic-carousel-shelf-renderer:has(a[href*="shorts"]),
+html.fmp-clean-home ytmusic-item-section-renderer:has(a[href*="samples"]) {
     display: none !important;
 }
 

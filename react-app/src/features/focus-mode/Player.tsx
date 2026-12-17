@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getCurrentTrackUrl } from '../../services';
+import { formatTime, getCurrentTrackUrl } from '../../services';
 import { TIMING } from '../../constants';
 import { useI18n } from '../../hooks/useI18n';
 
@@ -32,8 +32,26 @@ const Player: React.FC<PlayerProps> = ({
     const progressRef = useRef<HTMLDivElement>(null);
     const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [hovered, setHovered] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
+    const [hoverFraction, setHoverFraction] = useState(0);
     const [thumbX, setThumbX] = useState(0);
     const [shareToast, setShareToast] = useState<string | null>(null);
+    const [artLayer, setArtLayer] = useState<{ current: string; prev: string }>({
+        current: albumArt,
+        prev: '',
+    });
+
+    if (albumArt !== artLayer.current) {
+        setArtLayer({ current: albumArt, prev: artLayer.current });
+    }
+
+    useEffect(() => {
+        if (!artLayer.prev) return;
+        const timer = setTimeout(() => {
+            setArtLayer((state) => ({ ...state, prev: '' }));
+        }, 400);
+        return () => clearTimeout(timer);
+    }, [artLayer.prev]);
 
     useEffect(() => {
         return () => {
@@ -41,20 +59,57 @@ const Player: React.FC<PlayerProps> = ({
         };
     }, []);
 
-    const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (!onSeek || !duration) return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        const fraction = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-        onSeek(fraction * duration);
+    const computePointerPosition = (clientX: number) => {
+        if (!progressRef.current) return null;
+        const rect = progressRef.current.getBoundingClientRect();
+        if (rect.width <= 0) return null;
+        const x = Math.max(0, Math.min(clientX - rect.left, rect.width));
+        return { x, fraction: x / rect.width };
     };
 
-    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-        if (!progressRef.current) return;
-        const rect = progressRef.current.getBoundingClientRect();
-        let x = e.clientX - rect.left;
-        x = Math.max(0, Math.min(x, rect.width));
-        setThumbX(x);
+    const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!onSeek || !duration || duration <= 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const pos = computePointerPosition(e.clientX);
+        if (!pos) return;
+        setIsDragging(true);
+        setHoverFraction(pos.fraction);
+        setThumbX(pos.x);
     };
+
+    const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+        const pos = computePointerPosition(e.clientX);
+        if (!pos) return;
+        setHoverFraction(pos.fraction);
+        setThumbX(pos.x);
+    };
+
+    const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!isDragging) return;
+        try {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+        } catch {
+            // Ignora se a captura já foi liberada
+        }
+        const pos = computePointerPosition(e.clientX);
+        const finalFraction = pos ? pos.fraction : hoverFraction;
+        setIsDragging(false);
+        if (onSeek && duration && duration > 0) {
+            onSeek(finalFraction * duration);
+        }
+    };
+
+    const handlePointerCancel = () => {
+        setIsDragging(false);
+    };
+
+    const displayedProgress = isDragging ? hoverFraction * 100 : progress;
+    const displayedCurrentTime = isDragging && duration
+        ? formatTime(hoverFraction * duration)
+        : currentTime;
+    const showPreview = (hovered || isDragging) && !!duration && duration > 0;
 
     const showShareToast = (message: string) => {
         setShareToast(message);
@@ -92,6 +147,15 @@ const Player: React.FC<PlayerProps> = ({
                 tabIndex={0}
                 onKeyDown={(e) => e.key === 'Enter' && onPlayPause?.()}
             >
+                {artLayer.prev && (
+                    <img
+                        src={artLayer.prev}
+                        className="focus-album-art focus-album-art-prev"
+                        crossOrigin="anonymous"
+                        alt=""
+                        aria-hidden="true"
+                    />
+                )}
                 {albumArt ? (
                     <img src={albumArt} className="focus-album-art" crossOrigin="anonymous" alt={t('albumArtAlt', { title: displayTitle })} />
                 ) : (
@@ -157,33 +221,44 @@ const Player: React.FC<PlayerProps> = ({
             </div>
 
             <div className="focus-progress-wrapper">
-                <span className="focus-time curr">{currentTime}</span>
+                <span className="focus-time curr">{displayedCurrentTime}</span>
 
                 <div
                     ref={progressRef}
-                    className="focus-progress-container"
-                    onClick={handleProgressClick}
+                    className={`focus-progress-container ${isDragging ? 'dragging' : ''}`}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerCancel={handlePointerCancel}
                     onMouseEnter={() => setHovered(true)}
                     onMouseLeave={() => setHovered(false)}
-                    onMouseMove={handleMouseMove}
                     role="slider"
                     aria-label={t('progressAria')}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-valuenow={Math.round(progress)}
-                    aria-valuetext={t('progressValueText', { current: currentTime, total: totalTime })}
+                    aria-valuenow={Math.round(displayedProgress)}
+                    aria-valuetext={t('progressValueText', { current: displayedCurrentTime, total: totalTime })}
                     tabIndex={0}
                 >
                     <div
                         className="focus-progress-fill"
-                        style={{ width: `${progress}%` }}
+                        style={{ width: `${displayedProgress}%` }}
                     />
 
-                    {hovered && (
-                        <div
-                            className="focus-progress-thumb"
-                            style={{ left: thumbX }}
-                        />
+                    {showPreview && (
+                        <>
+                            <div
+                                className="focus-progress-tooltip"
+                                style={{ left: thumbX }}
+                                aria-hidden="true"
+                            >
+                                {formatTime(hoverFraction * duration)}
+                            </div>
+                            <div
+                                className="focus-progress-thumb"
+                                style={{ left: thumbX }}
+                            />
+                        </>
                     )}
                 </div>
 
