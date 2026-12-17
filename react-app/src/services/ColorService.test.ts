@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { averageColor, contrastRatio, ensureContrast, pickAccentColor } from './ColorService';
+import { averageColor, contrastRatio, ensureContrast, pickAccentColor, pickPalette } from './ColorService';
 import { BRAND_COLOR } from '../constants';
 
 /** Monta pixels RGBA a partir de [cor, quantidade] */
@@ -78,5 +78,27 @@ describe('contrastRatio', () => {
     it('vai de 1 (cores iguais) a 21 (preto e branco)', () => {
         expect(contrastRatio(DARK, DARK)).toBeCloseTo(1);
         expect(contrastRatio({ r: 0, g: 0, b: 0 }, { r: 255, g: 255, b: 255 })).toBeCloseTo(21);
+    });
+});
+
+describe('pickPalette', () => {
+    it('extrai destaque com contraste, cor secundária distinta e tom profundo', () => {
+        const pixels = pixelsOf(
+            [[220, 45, 45], 240],
+            [[40, 120, 230], 90],
+        );
+        const palette = pickPalette(pixels)!;
+        expect(palette).not.toBeNull();
+        expect(contrastRatio(palette.accent, DARK)).toBeGreaterThanOrEqual(4.5);
+        expect(palette.secondary.b).toBeGreaterThan(palette.secondary.r);
+        expect(palette.deep.r).toBeLessThan(220);
+    });
+
+    it('gera fallback harmônico para capas monocromáticas ou neutras', () => {
+        const neutral = pixelsOf([[120, 120, 120], 100]);
+        const palette = pickPalette(neutral)!;
+        expect(palette).not.toBeNull();
+        expect(contrastRatio(palette.accent, DARK)).toBeGreaterThanOrEqual(4.5);
+        expect(pickPalette([])).toBeNull();
     });
 });

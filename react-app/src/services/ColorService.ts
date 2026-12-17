@@ -110,6 +110,91 @@ export const pickAccentColor = (pixels: ArrayLike<number>): RGB | null => {
     return best;
 };
 
+export interface ColorPalette {
+    accent: RGB;
+    secondary: RGB;
+    deep: RGB;
+}
+
+const darkenRgb = ({ r, g, b }: RGB, factor: number): RGB => ({
+    r: Math.max(0, Math.min(255, Math.round(r * factor))),
+    g: Math.max(0, Math.min(255, Math.round(g * factor))),
+    b: Math.max(0, Math.min(255, Math.round(b * factor))),
+});
+
+/**
+ * Extrai uma paleta harmônica (destaque, secundária e tom profundo) para o
+ * fundo atmosférico e destaques com contraste garantido.
+ */
+export const pickPalette = (pixels: ArrayLike<number>): ColorPalette | null => {
+    const bins = Array.from({ length: HUE_BINS }, (_, index) => ({
+        index,
+        count: 0,
+        r: 0,
+        g: 0,
+        b: 0,
+        saturation: 0,
+    }));
+
+    for (let i = 0; i + 3 < pixels.length; i += 4) {
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+        if (pixels[i + 3] < 128) continue;
+
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const saturation = max === 0 ? 0 : (max - min) / max;
+        const value = max / 255;
+        if (saturation < 0.25 || value < 0.2) continue;
+        if (value > 0.95 && saturation < 0.35) continue;
+
+        const bin = bins[Math.floor(hueOf(r, g, b, max, min) / (360 / HUE_BINS)) % HUE_BINS];
+        bin.count++;
+        bin.r += r;
+        bin.g += g;
+        bin.b += b;
+        bin.saturation += saturation;
+    }
+
+    const scored = bins
+        .filter((bin) => bin.count > 0)
+        .map((bin) => ({
+            index: bin.index,
+            score: bin.count * (0.5 + bin.saturation / bin.count),
+            rgb: {
+                r: Math.round(bin.r / bin.count),
+                g: Math.round(bin.g / bin.count),
+                b: Math.round(bin.b / bin.count),
+            },
+        }))
+        .sort((a, b) => b.score - a.score);
+
+    if (scored.length === 0) {
+        const avg = averageColor(pixels);
+        if (!avg) return null;
+        return {
+            accent: ensureContrast(avg),
+            secondary: darkenRgb(avg, 0.45),
+            deep: darkenRgb(avg, 0.2),
+        };
+    }
+
+    const top = scored[0];
+    const second = scored.slice(1).find((candidate) => {
+        const diff = Math.abs(candidate.index - top.index);
+        return Math.min(diff, HUE_BINS - diff) >= 2;
+    });
+
+    return {
+        accent: ensureContrast(top.rgb),
+        secondary: second
+            ? darkenRgb(second.rgb, 0.65)
+            : darkenRgb({ r: top.rgb.b, g: top.rgb.r, b: top.rgb.g }, 0.42),
+        deep: darkenRgb(top.rgb, 0.26),
+    };
+};
+
 /** Média simples dos pixels opacos (capas neutras, sem cor viva) */
 export const averageColor = (pixels: ArrayLike<number>): RGB | null => {
     let count = 0;
@@ -166,10 +251,66 @@ export const extractColor = (imgSrc: string): Promise<RGB | null> => {
 };
 
 /**
+ * Paleta completa de uma imagem, já com contraste garantido para o destaque.
+ */
+export const extractPalette = (imgSrc: string): Promise<ColorPalette | null> => {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'Anonymous';
+        img.src = imgSrc;
+
+        img.onload = () => {
+            try {
+                if (!sampleCanvas) {
+                    sampleCanvas = document.createElement('canvas');
+                    sampleCanvas.width = SAMPLE_SIZE;
+                    sampleCanvas.height = SAMPLE_SIZE;
+                    sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+                }
+                if (!sampleCtx) {
+                    resolve(null);
+                    return;
+                }
+
+                sampleCtx.clearRect(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+                sampleCtx.drawImage(img, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+                const { data } = sampleCtx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+                resolve(pickPalette(data));
+            } catch {
+                resolve(null);
+            }
+        };
+
+        img.onerror = () => resolve(null);
+    });
+};
+
+/**
  * Apply theme color to CSS custom properties
  */
 export const applyThemeColor = (color: string): void => {
     document.documentElement.style.setProperty('--ytm-focus-accent', color);
+};
+
+/**
+ * Aplica a paleta completa (destaque + cores do fundo atmosférico)
+ */
+export const applyThemePalette = (palette: ColorPalette | null): void => {
+    const style = document.documentElement.style;
+    if (!palette) {
+        style.setProperty('--ytm-focus-accent', BRAND_COLOR);
+        style.setProperty('--ytm-focus-accent-rgb', '255, 77, 94');
+        style.setProperty('--ytm-focus-bg-c1', 'rgb(75, 16, 28)');
+        style.setProperty('--ytm-focus-bg-c2', 'rgb(34, 14, 24)');
+        style.setProperty('--ytm-focus-bg-c3', 'rgb(52, 14, 26)');
+        return;
+    }
+
+    style.setProperty('--ytm-focus-accent', toCssColor(palette.accent));
+    style.setProperty('--ytm-focus-accent-rgb', `${palette.accent.r}, ${palette.accent.g}, ${palette.accent.b}`);
+    style.setProperty('--ytm-focus-bg-c1', toCssColor(palette.secondary));
+    style.setProperty('--ytm-focus-bg-c2', toCssColor(palette.deep));
+    style.setProperty('--ytm-focus-bg-c3', toCssColor(darkenRgb(palette.accent, 0.35)));
 };
 
 /**
