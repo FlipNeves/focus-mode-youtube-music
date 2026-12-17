@@ -27,6 +27,9 @@ export const SELECTORS = {
     NEXT: '.next-button',
     PREVIOUS: '.previous-button',
     VOLUME_SLIDER: 'ytmusic-player-bar #volume-slider',
+    MUTE_BUTTON: 'ytmusic-player-bar tp-yt-paper-icon-button.volume, ytmusic-player-bar .volume',
+    REPEAT_BUTTON: 'ytmusic-player-bar tp-yt-paper-icon-button.repeat, ytmusic-player-bar .repeat',
+    SHUFFLE_BUTTON: 'ytmusic-player-bar tp-yt-paper-icon-button.shuffle, ytmusic-player-bar .shuffle',
     LIKE_BUTTON: 'ytmusic-player-bar ytmusic-like-button-renderer #button-shape-like button',
     RIGHT_CONTROLS: '.right-controls-buttons',
     PLAYER_PAGE_TOGGLE: 'ytmusic-player-bar .toggle-player-page-button',
@@ -50,6 +53,7 @@ export const SELECTORS = {
     // Navegação e menu lateral
     NAV_BAR: 'ytmusic-nav-bar',
     NAV_LEFT: 'ytmusic-nav-bar .left-content',
+    NAV_RIGHT: 'ytmusic-nav-bar .right-content',
     GUIDE_DRAWER: 'tp-yt-app-drawer#guide',
     GUIDE_TOGGLE: 'ytmusic-nav-bar yt-icon-button#guide-button button, ytmusic-nav-bar yt-icon-button#guide-button',
     GUIDE: 'ytmusic-guide-renderer#guide-renderer, #guide-renderer',
@@ -97,3 +101,6 @@ export const TIMING = {
 export const LIMITS = {
     MAX_LYRICS_CACHE: 50,
 } as const;
+
+export const EDGE_STORE_URL =
+    'https://microsoftedge.microsoft.com/addons/detail/pldfnpciekkfilhlaeoncmejmdhkhjci';

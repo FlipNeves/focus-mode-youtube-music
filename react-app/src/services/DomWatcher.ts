@@ -19,7 +19,11 @@ const flush = () => {
     timer = null;
     listeners.forEach((listener) => {
         try {
-            listener();
+            try {
+        listener();
+    } catch (error) {
+        console.error('[DomWatcher] Listener error:', error);
+    }
         } catch (error) {
             console.error('[DomWatcher] Listener error:', error);
         }
@@ -44,7 +48,11 @@ export const watchDom = (listener: Listener): (() => void) => {
         observer.observe(document.documentElement, { childList: true, subtree: true });
     }
 
-    listener();
+    try {
+        listener();
+    } catch (error) {
+        console.error('[DomWatcher] Listener error:', error);
+    }
 
     return () => {
         listeners.delete(listener);
