@@ -1,5 +1,11 @@
 import { useEffect, useRef } from 'react';
+import { SELECTORS } from '../constants';
 import { watchDom } from '../services/DomWatcher';
+import {
+    LOG_BINS_5,
+    computeFallbackBarScales,
+    createVisualizerSignalTracker,
+} from '../services/VisualizerSignal';
 
 /**
  * Singletons de módulo: createMediaElementSource vincula o <video> de forma
@@ -12,15 +18,17 @@ let sharedSource: MediaElementAudioSourceNode | null = null;
 let sharedVideoEl: HTMLVideoElement | null = null;
 const sourcesByElement = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>();
 
-/** Bins com distribuição logarítmica para fftSize=64 (32 bins), dando movimento às barras agudas */
-const LOG_BINS_5 = [1, 3, 6, 11, 18];
+const getPlayerVideo = (): HTMLVideoElement | null =>
+    document.querySelector<HTMLVideoElement>(SELECTORS.PLAYER_VIDEO) ||
+    document.querySelector<HTMLVideoElement>(SELECTORS.VIDEO);
 
 /**
  * useVisualizer - Barras de frequência do player
  *
  * Só captura o <video> via createMediaElementSource quando o AudioContext já
- * está em 'running' (após gesto do usuário). Enquanto estiver 'suspended',
- * mantém o fallback animado para nunca silenciar o áudio em autoOpen/atalho.
+ * está em 'running' (após gesto do usuário). Enquanto estiver 'suspended', ou
+ * quando o stream retorna apenas zeros (DRM/EME/CORS), mantém o fallback
+ * animado orgânico sem silenciar o áudio.
  */
 export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | null>, isEnabled: boolean) => {
     const animationIdRef = useRef<number | null>(null);
@@ -33,6 +41,7 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
         const targetFPS = 20;
         const frameInterval = 1000 / targetFPS;
         const minChangeThreshold = 0.02;
+        const signalTracker = createVisualizerSignalTracker();
 
         const updateBarsCache = () => {
             if (visualizerRef.current) {
@@ -41,8 +50,44 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
             }
         };
 
+        const applyScales = (scales: readonly number[]) => {
+            const bars = barsRef.current;
+            for (let i = 0; i < bars.length; i++) {
+                const newScale = scales[i] ?? 0.1;
+                const oldScale = lastValuesRef.current[i] ?? 0.1;
+                if (Math.abs(newScale - oldScale) > minChangeThreshold) {
+                    bars[i].style.transform = `scaleY(${newScale})`;
+                    lastValuesRef.current[i] = newScale;
+                }
+            }
+        };
+
+        const hasLiveAnalyser = (): boolean =>
+            !!sharedAnalyser &&
+            sharedAudioCtx?.state === 'running' &&
+            !!sharedSource &&
+            !!sharedVideoEl?.isConnected;
+
+        const handleGesture = () => {
+            if (ensureAudioGraph() && hasLiveAnalyser()) {
+                document.removeEventListener('pointerdown', handleGesture, true);
+                document.removeEventListener('keydown', handleGesture, true);
+            }
+        };
+
+        const attachGestureListeners = () => {
+            document.addEventListener('pointerdown', handleGesture, { capture: true, passive: true });
+            document.addEventListener('keydown', handleGesture, { capture: true, passive: true });
+        };
+
+        const handleAudioCtxStateChange = () => {
+            if (sharedAudioCtx && sharedAudioCtx.state !== 'running') {
+                attachGestureListeners();
+            }
+        };
+
         const ensureAudioGraph = (): boolean => {
-            const video = document.querySelector<HTMLVideoElement>('video');
+            const video = getPlayerVideo();
             if (!video) return false;
             if (video === sharedVideoEl && sharedAudioCtx?.state === 'running' && sharedSource) return true;
 
@@ -86,12 +131,6 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
             }
         };
 
-        const hasLiveAnalyser = (): boolean =>
-            !!sharedAnalyser &&
-            sharedAudioCtx?.state === 'running' &&
-            !!sharedSource &&
-            !!sharedVideoEl?.isConnected;
-
         const draw = (timestamp: number) => {
             animationIdRef.current = requestAnimationFrame(draw);
 
@@ -99,10 +138,15 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
             lastFrameTime = timestamp;
 
             if (document.hidden) return;
-            if (barsRef.current.length === 0) return;
+            if (barsRef.current.length === 0 || !barsRef.current[0]?.isConnected) {
+                updateBarsCache();
+                if (barsRef.current.length === 0) return;
+            }
 
-            const bars = barsRef.current;
-            const barCount = bars.length;
+            const barCount = barsRef.current.length;
+            const video = sharedVideoEl?.isConnected ? sharedVideoEl : getPlayerVideo();
+            const isAudiblyPlaying =
+                !!video && !video.paused && !video.ended && !video.muted && video.volume > 0 && video.readyState >= 2;
 
             if (hasLiveAnalyser()) {
                 const analyser = sharedAnalyser!;
@@ -112,30 +156,29 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
                 const dataArray = dataArrayRef.current;
                 analyser.getByteFrequencyData(dataArray);
 
-                for (let i = 0; i < barCount; i++) {
-                    const dataIndex = barCount === LOG_BINS_5.length
-                        ? LOG_BINS_5[i]
-                        : Math.min(dataArray.length - 1, Math.floor((dataArray.length / barCount) * i));
-                    const val = dataArray[dataIndex] || 0;
-                    const newScale = Math.max(0.05, (val / 255) * 1.5);
-                    const oldScale = lastValuesRef.current[i] || 0.1;
-
-                    if (Math.abs(newScale - oldScale) > minChangeThreshold) {
-                        bars[i].style.transform = `scaleY(${newScale})`;
-                        lastValuesRef.current[i] = newScale;
+                const mode = signalTracker.next(dataArray, isAudiblyPlaying);
+                if (mode === 'live') {
+                    const liveScales: number[] = [];
+                    for (let i = 0; i < barCount; i++) {
+                        const dataIndex = barCount === LOG_BINS_5.length
+                            ? LOG_BINS_5[i]
+                            : Math.min(dataArray.length - 1, Math.floor((dataArray.length / barCount) * i));
+                        const val = dataArray[dataIndex] || 0;
+                        liveScales.push(Math.max(0.05, (val / 255) * 1.5));
                     }
+                    applyScales(liveScales);
+                } else if (mode === 'fallback') {
+                    applyScales(computeFallbackBarScales(barCount, timestamp, lastValuesRef.current));
+                } else {
+                    applyScales(new Array(barCount).fill(0.08));
                 }
             } else {
-                // Fallback animado enquanto o AudioContext não está running
-                bars.forEach((bar, i) => {
-                    const newScale = 0.2 + Math.random() * 0.8;
-                    const oldScale = lastValuesRef.current[i] || 0.1;
-
-                    if (Math.abs(newScale - oldScale) > minChangeThreshold) {
-                        bar.style.transform = `scaleY(${newScale})`;
-                        lastValuesRef.current[i] = newScale;
-                    }
-                });
+                signalTracker.reset();
+                if (!video || (!video.muted && video.volume > 0)) {
+                    applyScales(computeFallbackBarScales(barCount, timestamp, lastValuesRef.current));
+                } else {
+                    applyScales(new Array(barCount).fill(0.08));
+                }
             }
         };
 
@@ -145,24 +188,22 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
                 animationIdRef.current = requestAnimationFrame(draw);
             }
 
-            const handleGesture = () => {
-                if (ensureAudioGraph() && hasLiveAnalyser()) {
-                    document.removeEventListener('pointerdown', handleGesture, true);
-                    document.removeEventListener('keydown', handleGesture, true);
-                }
-            };
-
             const stopWatching = watchDom(() => {
                 ensureAudioGraph();
             });
 
+            ensureAudioGraph();
+            const ctxWithListener = sharedAudioCtx;
+            ctxWithListener?.addEventListener('statechange', handleAudioCtxStateChange);
+
             if (!hasLiveAnalyser()) {
-                document.addEventListener('pointerdown', handleGesture, { capture: true, passive: true });
-                document.addEventListener('keydown', handleGesture, { capture: true, passive: true });
+                attachGestureListeners();
             }
 
             return () => {
                 stopWatching();
+                signalTracker.reset();
+                ctxWithListener?.removeEventListener('statechange', handleAudioCtxStateChange);
                 document.removeEventListener('pointerdown', handleGesture, true);
                 document.removeEventListener('keydown', handleGesture, true);
                 if (animationIdRef.current) {
@@ -178,7 +219,9 @@ export const useVisualizer = (visualizerRef: React.RefObject<HTMLDivElement | nu
         }
         // Reset das barras quando não está tocando
         if (visualizerRef.current) {
-            if (barsRef.current.length === 0) updateBarsCache();
+            if (barsRef.current.length === 0 || !barsRef.current[0]?.isConnected) {
+                updateBarsCache();
+            }
 
             barsRef.current.forEach((bar, i) => {
                 bar.style.transform = 'scaleY(0.1)';
